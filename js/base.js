@@ -2,7 +2,7 @@
 /* 拾字岛 · 底座：小工具、存档、台词、配音、音乐和音效 */
 window.Y = {};
 /* 版本号：显示在开始画面，用来确认手机上打开的是不是最新的 */
-Y.VER = '12-20c';
+Y.VER = '12-20d';
 {
   const Y = window.Y;
   Y.$ = id => document.getElementById(id);
@@ -47,21 +47,30 @@ Y.VER = '12-20c';
   Y.plain = k => Y.T(k).replace(/<[^>]+>/g, '');
 
   /* ───────── 配音 ───────── */
-  let ac = null, src = null, seq = 0, master = null, vgain = null;
+  let ac = null, src = null, seq = 0, master = null, vgain = null, stale = false, pend = null;
   const buf = {};
   Y.ac = () => ac;
+  const make = () => {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.connect(ac.destination);
+    vgain = ac.createGain(); vgain.connect(master);
+    Y.music.init();
+  };
   Y.unlock = () => {
     try {
-      if (!ac) {
-        ac = new (window.AudioContext || window.webkitAudioContext)();
-        master = ac.createGain(); master.connect(ac.destination);
-        vgain = ac.createGain(); vgain.connect(master);
-        Y.music.init();
+      if (!ac) make();
+      else if (stale || (ac.state !== 'running' && ac.state !== 'suspended')) {
+        /* 切出去再回来，iPhone 上旧的声音通道常常醒不过来（卡在 interrupted，或显示在跑却没声）：手指一碰就换一个新的 */
+        stale = false; Y.hush(); const old = ac; make(); old.close().catch(() => { });
       }
-      if (ac.state === 'suspended') ac.resume();
+      if (ac.state !== 'running') ac.resume().catch(() => { });
     } catch (e) { }
   };
-  addEventListener('pointerdown', Y.unlock, true); addEventListener('keydown', Y.unlock, true);
+  ['pointerdown', 'touchend', 'keydown'].forEach(n => addEventListener(n, Y.unlock, true));
+  /* 切出去：先停下配音、暂停声音；回来先试着接上，下一次点屏幕再换新通道 */
+  const away = () => { if (!ac) return; Y.hush(); stale = true; ac.suspend().catch(() => { }); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else if (ac) ac.resume().catch(() => { }); });
+  addEventListener('pagehide', away);
   /* 录音打成了几十个包（snd/*.mp3，就是把几句 mp3 首尾接在一起），snd/index.json 记着每句在哪个包、从第几个字节开始、有多长 */
   let idx = null; const packs = {};
   const getIdx = () => idx || (idx = fetch('snd/index.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { idx = null; throw e; }));
@@ -70,10 +79,13 @@ Y.VER = '12-20c';
     .then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).catch(e => { delete buf[k]; throw e; }));
   Y.preload = ks => { if (ac) ks.forEach(k => { if (Y.LN[k] != null && !Y.MUTE[k]) load(k).catch(() => { }); }); };
   Y.talking = false;
-  Y.hush = () => { seq++; if (src) { try { src.stop(); } catch (e) { } src = null; } Y.talking = false; Y.music.duck(false); document.documentElement.classList.remove('saying'); };
+  Y.hush = () => { seq++; if (src) { try { src.stop(); } catch (e) { } src = null; } const p = pend; pend = null; if (p) p(); Y.talking = false; Y.music.duck(false); document.documentElement.classList.remove('saying'); };
   /* 一句接一句地念；新的一句会打断还没念完的。返回念完的时刻 */
-  Y.sayGap = (gap, ...ks) => new Promise(done => {
+  Y.sayGap = (gap, ...ks) => new Promise(res => {
     Y.unlock(); Y.hush(); const my = seq;
+    /* 停下配音时一定把“念完了”告诉等着的地方；声音通道卡住时也不让游戏干等 */
+    let fin = false; const done = () => { if (fin) return; fin = true; if (pend === done) pend = null; res(); };
+    pend = done;
     ks = ks.flat().filter(k => k && Y.LN[k] != null && !Y.MUTE[k]);
     if (!ac || !ks.length) return done();
     Y.talking = true; Y.music.duck(true); document.documentElement.classList.add('saying');
@@ -82,9 +94,12 @@ Y.VER = '12-20c';
       if (!ks.length) { Y.talking = false; Y.music.duck(false); document.documentElement.classList.remove('saying'); return done(); }
       load(ks.shift()).then(b => {
         if (my !== seq) return done();
-        src = ac.createBufferSource(); src.buffer = b; src.connect(vgain);
-        src.onended = () => { if (my === seq) setTimeout(next, gap); else done(); };
-        src.start();
+        const s = src = ac.createBufferSource(), c = ac; s.buffer = b; s.connect(vgain);
+        let over = false; const end = () => { if (over) return; over = true; if (my === seq) setTimeout(next, gap); else done(); };
+        s.onended = end;
+        const t0 = c.currentTime, lim = performance.now() + b.duration * 1000 + 8000; s.start();
+        const dog = () => { if (over || my !== seq) return; if (c.state === 'running' && c.currentTime < t0 + b.duration + .3 && performance.now() < lim) return void setTimeout(dog, 800); end(); };
+        setTimeout(dog, b.duration * 1000 + 1500);
       }).catch(next);
     };
     next();
@@ -105,6 +120,31 @@ Y.VER = '12-20c';
     const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + dur * .3); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     n.connect(bp); bp.connect(g); g.connect(master); n.start(t0); n.stop(t0 + dur);
   };
+  /* 青蛙“呱呱”：真蛙叫是一串很快的“咯咯”小脉冲（每秒七八十到一百多下），
+     每一声嘴从闭到开（咕→啊），所以用带共鸣的小脉冲一个个拼出来，不用单调的“嘟” */
+  let frogBuf = null;
+  const mkFrog = () => {
+    const sr = ac.sampleRate, len = Math.ceil(sr * .82), b = ac.createBuffer(1, len, sr), d = b.getChannelData(0);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    [[0, .26], [.4, .29]].forEach(([t0, dur], n) => {
+      let t = t0;
+      while (t < t0 + dur) {
+        const u = (t - t0) / dur, open = Math.min(1, u / .3);
+        const env = Math.min(1, u / .05) * Math.pow(1 - u, .55);
+        const f1 = 360 + 480 * open, f2 = 820 + 520 * open;            // 共鸣：咕(u) → 啊(a)
+        const i0 = Math.round(t * sr), pl = Math.round(sr * .012);
+        for (let i = 0; i < pl && i0 + i < len; i++) {
+          const x = i / sr, k = Math.exp(-x * 430);
+          d[i0 + i] += env * k * (.8 * Math.sin(6.2832 * f1 * x) + .55 * Math.sin(6.2832 * f2 * x) + .16 * Math.sin(6.2832 * 2.3 * f2 * x));
+        }
+        const rate = 72 + 42 * Math.sin(Math.PI * Math.min(1, u * 1.15)) - n * 6;   // 脉冲先密后疏，像“呱——”往下落
+        t += (1 + (rnd() - .5) * .12) / rate;
+      }
+    });
+    let m = 0; for (let i = 0; i < len; i++) m = Math.max(m, Math.abs(d[i]));
+    for (let i = 0; i < len; i++) d[i] /= m || 1;
+    return b;
+  };
   Y.sfx = name => {
     if (!ac) return; const t = ac.currentTime + .01;
     try {
@@ -124,7 +164,12 @@ Y.VER = '12-20c';
       else if (name === 'wave') { noise(t, 1.5, 520, .7, .34, 260); noise(t + 1.3, 1.6, 620, .7, .26, 240); }
       else if (name === 'drip') { tone(1400, t, .2, 'sine', .16, 760); tone(1050, t + .34, .24, 'sine', .14, 560); tone(1650, t + .72, .16, 'sine', .1, 900); }
       else if (name === 'birds') { for (let i = 0; i < 10; i++) tone(3000 + ((i * 53) % 9) * 160, t + i * .085 + (i > 4 ? .3 : 0), .06, 'sine', .08, 4300); }
-      else if (name === 'frog') { for (let i = 0; i < 2; i++) { tone(190, t + i * .42, .16, 'square', .07, 150); tone(240, t + i * .42 + .05, .12, 'triangle', .06, 180); } }
+      else if (name === 'frog') {
+        if (!frogBuf || frogBuf.sampleRate !== ac.sampleRate) frogBuf = mkFrog();
+        const s = ac.createBufferSource(), lp = ac.createBiquadFilter(), g = ac.createGain();
+        lp.type = 'lowpass'; lp.frequency.value = 3400; g.gain.value = .34;
+        s.buffer = frogBuf; s.connect(lp); lp.connect(g); g.connect(master); s.start(t);
+      }
       else if (name === 'bell') { [1568, 1568 * 2.4].forEach((f, i) => tone(f, t, 1.4 - i * .5, 'sine', .12 - i * .05)); tone(1568, t + .35, 1.2, 'sine', .08); }
     } catch (e) { }
   };
@@ -151,7 +196,7 @@ Y.VER = '12-20c';
       timer = setTimeout(pump, 120);
     };
     return {
-      init() { g = ac.createGain(); g.gain.value = .55; g.connect(master); this.set(!!Y.S.music); },
+      init() { g = ac.createGain(); g.gain.value = .55; g.connect(master); next = 0; this.set(!!Y.S.music); },
       set(v) { on = v && !!ac; clearTimeout(timer); if (on) { next = Math.max(next, ac.currentTime + .05); pump(); } },
       mood(m) { if (SONG[m] && m !== mood) { mood = m; step = 0; } },
       duck(d) { if (g && ac) g.gain.setTargetAtTime(d ? .16 : .55, ac.currentTime, .15); }
