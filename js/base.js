@@ -2,7 +2,7 @@
 /* 拾字岛 · 底座：小工具、存档、台词、配音、音乐和音效 */
 window.Y = {};
 /* 版本号：显示在开始画面，用来确认手机上打开的是不是最新的 */
-Y.VER = '12-20d';
+Y.VER = '12-20e';
 {
   const Y = window.Y;
   Y.$ = id => document.getElementById(id);

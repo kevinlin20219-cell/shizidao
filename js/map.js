@@ -276,7 +276,10 @@ ${Y.fence(-84, 4, 2)}${Y.fence(58, 4, 2)}${Y.bed(-46, 15, 3, ['#ff8fab', '#ffd16
   M.showFolk = () => { for (const id in FOLK) { const f = FOLK[id], v = Y.story.folkVisible(id); if (v && !f.el) drawFolk(id); if (f.el) f.el.style.display = v ? '' : 'none'; f.vis = v; } };
 
   /* ───────── 落叶堆（纯玩：跳进去，有时能找到东西） ───────── */
-  const PILES = M.PILES = [[590, 512], [256, 566], [606, 406]];
+  const PILES = M.PILES = [[590, 512], [226, 566], [606, 406]];   // 第二堆往左挪了 30：海滩“垃圾投放”的牌子会压住它
+  /* 下雪后集市大门立在第三堆前面，把它挡住了（点它会被当成点大门）：挪到大门左边的空地上 */
+  const PILE3 = { fall: [606, 406], snow: [508, 434] };
+  const placePiles = () => { PILES[2] = (WIN ? PILE3.snow : PILE3.fall).slice(); const e = ents.pile2; if (e) { e.el.setAttribute('transform', `translate(${PILES[2][0]} ${PILES[2][1]})`); e.y = PILES[2][1] - 30; } };
   const pileArt = (i, flat) => { let o = `<ellipse cy="4" rx="34" ry="9" fill="url(#gsh)"/>`; Y.reseed(30 + i); for (let j = 0; j < (flat ? 10 : 22); j++) { const a = Y.rnd() * Math.PI, r = Y.rnd(), x = Math.cos(a) * r * 30, y = -Math.sin(a) * r * (flat ? 6 : 20); o += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(Y.rnd() * 360) | 0}) scale(${(.38 + Y.rnd() * .2).toFixed(2)})"><path d="M0 -20 L5 -9 L14 -13 L11 -3 L20 0 L10 5 L13 13 L3 9 L0 20 L-3 9 L-13 13 L-10 5 L-20 0 L-11 -3 L-14 -13 L-5 -9Z" fill="${['#ff8a5c', '#ffb347', '#ff6f61', '#ffd166', '#e9744c'][j % 5]}" stroke="#c9653a" stroke-width="2"/></g>`; } return o; };
 
   /* ───────── 第四章起：地图上的小地点（声音、小麻烦、改好的东西），别的文件登记进来 ─────────
@@ -379,6 +382,8 @@ ${Y.fence(-84, 4, 2)}${Y.fence(58, 4, 2)}${Y.bed(-46, 15, 3, ['#ff8fab', '#ffd16
     me.path = p; target = tgt || null; return true;
   };
   const besideFolk = f => { const side = me.x < f.x ? -1 : 1; for (const s of [side, -side]) { const x = f.x + s * 42, y = f.y + 2; if (ok(x, y)) return [x, y]; } return nearestOk(f.x, f.y + 20) || [f.x, f.y]; };
+  const pileOf = el => PILES.findIndex((_, i) => ents['pile' + i] && ents['pile' + i].el.contains(el));
+  const solid = el => el.getAttribute && el.getAttribute('fill') !== 'transparent' && !!(el.closest('[data-spot],[data-folk]') || pileOf(el) >= 0);
   const onTap = e => {
     if (busy) return;
     const q = Y.svgPt(svg, e);
@@ -388,12 +393,25 @@ ${Y.fence(-84, 4, 2)}${Y.fence(58, 4, 2)}${Y.bed(-46, 15, 3, ['#ff8fab', '#ffd16
     if (lf) {
       const r = lf.getBoundingClientRect();
       if (Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY) > r.width * .24) {
-        const under = document.elementsFromPoint(e.clientX, e.clientY).find(el => !el.closest('.leaf') && el.closest('[data-spot],[data-folk]'));
+        const under = document.elementsFromPoint(e.clientX, e.clientY).find(el => !el.closest('.leaf') && (el.closest('[data-spot],[data-folk]') || pileOf(el) >= 0));
         if (under) { lf = null; tg = under; }
       }
     }
-    /* 点在任务点、居民身上时，先管任务点，不让飘过的叶子抢走 */
-    if (!lf && leavesG && !tg.closest('[data-spot],[data-folk]')) {
+    /* 任务点、居民外面那圈透明的框只是帮手指点中：下面压着看得见的叶堆、居民、任务点时，让给下面那个（“叮咚”的框盖住叶堆事故） */
+    if (!lf && tg.getAttribute && tg.getAttribute('fill') === 'transparent') {
+      const under = document.elementsFromPoint(e.clientX, e.clientY).find(el => el !== tg && !el.closest('.leaf') && solid(el));
+      const host = tg.closest('[data-spot],[data-folk]');
+      if (under) tg = under;
+      else if (host) {
+        /* 下面是空地（点在叶子缝里）：离叶堆中心比离这个任务点、居民更近，就算叶堆 */
+        const h = host.dataset.spot ? SPOTS[host.dataset.spot] : FOLK[host.dataset.folk];
+        const hd = h ? Math.hypot(q.x - h.x, q.y - (h.y - 20)) : 1e9;
+        const pi = PILES.findIndex(([x, y]) => Math.hypot(q.x - x, q.y - (y - 8)) < Math.min(40, hd));
+        if (pi >= 0 && ents['pile' + pi]) tg = ents['pile' + pi].el;
+      }
+    }
+    /* 点在任务点、居民、叶堆身上时，先管它们，不让飘过的叶子抢走 */
+    if (!lf && leavesG && !tg.closest('[data-spot],[data-folk]') && pileOf(tg) < 0) {
       const R = Math.max(30, 44 * Y.view.k); let best = R;
       for (const l of leavesG.children) { const r = l.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY); if (d < best) { best = d; lf = l; } }
     }
@@ -403,9 +421,13 @@ ${Y.fence(-84, 4, 2)}${Y.fence(58, 4, 2)}${Y.bed(-46, 15, 3, ['#ff8fab', '#ffd16
     const fg = tg.closest('[data-folk]');
     if (fg) { const f = FOLK[fg.dataset.folk]; const [x, y] = besideFolk(f); M.walkTo(x, y, { folk: f.id }); return; }
     const sgEl = tg.closest('[data-spot]');
-    const sg = sgEl ? SPOTS[sgEl.dataset.spot] : Object.values(SPOTS).find(s => !s.deco && s.vis() && Math.hypot(q.x - s.x, q.y - (s.y - 20)) < 40);
+    /* 手指点在叶堆身上，就是叶堆；都没点中时，叶堆和任务点谁离得近算谁（以前任务点总是先抢走） */
+    const pHit = pileOf(tg);
+    let pile = pHit, pd = 40;
+    if (pile < 0) PILES.forEach(([x, y], i) => { const d = Math.hypot(q.x - x, q.y - (y - 8)); if (d < pd) { pd = d; pile = i; } });
+    let sg = sgEl ? SPOTS[sgEl.dataset.spot] : null;
+    if (!sg && pHit < 0) { let sd = pd; Object.values(SPOTS).forEach(s => { if (s.deco || !s.vis()) return; const d = Math.hypot(q.x - s.x, q.y - (s.y - 20)); if (d < sd) { sd = d; sg = s; } }); }
     if (sg) { const [x, y] = sg.at || [sg.x + 36, sg.y + 6]; M.walkTo(x, y, { spot: sg.id }); return; }
-    const pile = PILES.findIndex(([x, y]) => Math.hypot(q.x - x, q.y - (y - 8)) < 40);
     if (pile >= 0) { M.walkTo(PILES[pile][0] + 34, PILES[pile][1] + 6, { pile }); return; }
     const pl = Object.keys(PL).find(id => { const [x, y] = PL[id].door; return Math.hypot(q.x - x, q.y - y + 30) < 46; }) || (blocked(q.x, q.y) && Object.keys(PL).find(id => { const [x, y] = PL[id].door; return Math.hypot(q.x - x, q.y - y) < 150 && q.y < y; }));
     if (pl) { const [x, y] = PL[pl].door; M.walkTo(x, y, { place: pl }); return; }
@@ -513,6 +535,7 @@ ${Y.fence(-84, 4, 2)}${Y.fence(58, 4, 2)}${Y.bed(-46, 15, 3, ['#ff8fab', '#ffd16
   M.winter = async () => {
     if (WIN) return; WIN = true;
     if (!svg) return;
+    placePiles();
     const old = FG.slice(), gr = Y.bake(drawGround(), -500, -300, 2024, 1240, MDEFS);
     const bs = FG.map(p => Y.bake(p.art, ...p.box, MDEFS));
     await Promise.all([gr.ready, ...bs.map(b => b.ready)]);
@@ -532,6 +555,7 @@ ${Y.fence(-84, 4, 2)}${Y.fence(58, 4, 2)}${Y.bed(-46, 15, 3, ['#ff8fab', '#ffd16
       svg.innerHTML = `<defs>${MDEFS}</defs>${gr.tag}<g class="live">${drawLive()}</g><g class="piles"></g><g class="folk"></g><g class="leaves"></g><g class="fx"></g><g class="mark"><g class="mk"><ellipse cy="64" rx="22" ry="7" fill="#fff" opacity=".55"/><path d="M-13 -12 H13 L0 6z" fill="#ff7fa3" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cy="-22" r="9" fill="#ff7fa3" stroke="#fff" stroke-width="3"/></g></g><g pointer-events="none">${TOP}</g>`;
       folkG = svg.querySelector('.folk'); fxG = svg.querySelector('.fx'); leavesG = svg.querySelector('.leaves'); markG = svg.querySelector('.mark'); mark.el = markG;
       const pg = svg.querySelector('.piles');
+      placePiles();
       PILES.forEach(([x, y], i) => { const g = mkEnt('pile' + i, y - 30, pileArt(i)); g.setAttribute('transform', `translate(${x} ${y})`); g.style.cursor = 'pointer'; });
       Object.keys(PL).forEach(id => { const p = PL[id]; const g = mkEnt('sign_' + id, p.sign[1], ''); g.setAttribute('transform', `translate(${p.sign[0]} ${p.sign[1]})`); g.setAttribute('pointer-events', 'none'); g.setAttribute('class', 'signg'); });
       if (pg) pg.remove();
