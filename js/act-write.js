@@ -15,6 +15,12 @@
     { c: '书', id: 'shu', k: ['wr_ishu', 'wr_tshu', 'wr_okshu'], sign: '旧？摊', at: 1, st: [['hz', [[24, 27], [66, 27], [66, 47]]], ['hzg', [[16, 48], [80, 48], [80, 74], [77, 82], [69, 78]]], ['s', [[47, 10], [47, 92]]], ['d', [[62, 10], [71, 19]]]] },
     { c: '心', id: 'xin', k: ['wr_ixin', 'wr_txin', 'wr_okxin'], sign: '暖？小铺', at: 1, st: [['d', [[22, 50], [29, 64]]], ['wg', [[32, 42], [38, 62], [45, 76], [58, 80], [72, 76], [81, 67], [71, 61]]], ['d', [[48, 22], [57, 36]]], ['d', [[70, 36], [80, 50]]]] }
   ];
+  /* 弯的笔画（撇、捺、卧钩）用圆滑的弧线，不带折角；卧钩最后的钩尖保留 */
+  const smooth = (p, n = 2) => { for (let k = 0; k < n; k++) { const q = [p[0]]; for (let i = 0; i < p.length - 1; i++) { const [ax, ay] = p[i], [bx, by] = p[i + 1]; if (i > 0) q.push([ax * .75 + bx * .25, ay * .75 + by * .25]); if (i < p.length - 2) q.push([ax * .25 + bx * .75, ay * .25 + by * .75]); } q.push(p[p.length - 1]); p = q; } return p.map(([x, y]) => [+x.toFixed(1), +y.toFixed(1)]); };
+  CH.forEach(o => o.st.forEach(st => {
+    if (st[0] === 'wg') { const p = st[1]; st[1] = smooth(p.slice(0, -1)).concat([p[p.length - 1]]); }
+    else if ((st[0] === 'p' || st[0] === 'n') && st[1].length > 2) st[1] = smooth(st[1]);
+  }));
   W.signText = i => { const o = CH[i]; return Y.has('wr_' + o.id) ? o.sign.replace('？', o.c) : o.sign; };
 
   /* ───────── 画面：小教室 ───────── */
@@ -37,7 +43,11 @@
 <path d="M-10 -10 Q40 30 30 140 H-14z" fill="#ffc2d2" ${OL}/><path d="M190 -10 Q140 30 150 140 H194z" fill="#ffc2d2" ${OL}/></g>`;
     /* 书桌和练字纸 */
     h += `<g><ellipse cx="512" cy="604" rx="290" ry="22" fill="url(#gsh)"/><path d="M262 500 H762 L792 560 H232z" fill="#f4cf9e" ${OL}/><path d="M232 560 H792 V580 H232z" fill="#e0aa74" ${OL}/><rect x="262" y="580" width="20" height="44" rx="5" fill="#d29a64" ${OL}/><rect x="742" y="580" width="20" height="44" rx="5" fill="#d29a64" ${OL}/></g>`;
-    h += `<g stroke="${LINE}" stroke-width="2.4" stroke-linecap="round"><path d="M392 450 L372 512" stroke="#c98d5e" stroke-width="12"/><path d="M632 450 L652 512" stroke="#c98d5e" stroke-width="12"/><path d="M392 450 L372 512 M632 450 L652 512" stroke-width="2.4" fill="none" opacity=".5"/></g>`;
+    /* 画架：两条腿一直伸到顶上，顶上一根横梁，下面一块搁板（没铺纸时也是完整的画架） */
+    h += `<g stroke-linecap="round"><path d="M416 62 L372 512 M608 62 L652 512" stroke="${LINE}" stroke-width="16"/><path d="M416 62 L372 512 M608 62 L652 512" stroke="#d6a06c" stroke-width="11"/><path d="M413 80 L376 470 M605 80 L640 470" stroke="#f0c896" stroke-width="3" opacity=".8"/>
+<path d="M512 70 L512 300" stroke="${LINE}" stroke-width="12"/><path d="M512 70 L512 300" stroke="#c98d5e" stroke-width="7"/>
+<rect x="392" y="62" width="240" height="18" rx="8" fill="#d6a06c" stroke="${LINE}" stroke-width="2.4"/><rect x="400" y="65" width="224" height="5" rx="2.5" fill="#f3d2a6"/>
+<rect x="322" y="452" width="380" height="20" rx="8" fill="#d6a06c" stroke="${LINE}" stroke-width="2.4"/><rect x="330" y="455" width="364" height="5" rx="2.5" fill="#f3d2a6"/></g>`;
     h += `<g transform="translate(790 520)"><rect x="-14" y="-10" width="56" height="26" rx="8" fill="#5a4a58" ${OL}/><ellipse cx="14" cy="-10" rx="22" ry="6" fill="#2f2630" ${OL}/><path d="M4 -16 L-30 -70" stroke="#c98d5e" stroke-width="6" stroke-linecap="round"/><path d="M-30 -70 L-38 -84" stroke="#5a3346" stroke-width="7" stroke-linecap="round"/></g>`;
     return h;
   }
@@ -156,7 +166,7 @@
     Y.set('wr_' + o.id);
     pad.classList.remove('wdone'); void pad.getBoundingClientRect(); pad.classList.add('wdone');
     const [sx, sy] = Y.toScreen(PX + 180, PY + 120); Y.hearts(root, sx, sy, 8, '✦');
-    drawCol();
+    flyToSign(o);
     await Y.say(o.k[2]);
     if (Y.cur !== 'write') return;
     busy = false;
@@ -203,6 +213,24 @@
     if (askStep === 'c') { ask.hidden = true; return finishAll(); }
   };
   const thanks = async () => { await Y.talk('owl', 'wr_all'); showAsk('c'); };
+  /* 写好的字从练字纸上飞到右上角的招牌里，再亮一下 */
+  const flyToSign = o => {
+    const pb = pad.getBoundingClientRect(), k = CH.indexOf(o);
+    drawCol();
+    const sp = col.querySelectorAll('.wr-signs span')[k], b = sp && sp.querySelector('b');
+    if (!b || !Element.prototype.animate) return;
+    const tb = b.getBoundingClientRect(), f = Y.el('i', 'wr-fly', o.c);
+    const big = pb.width * .7, x0 = pb.left + pb.width / 2, y0 = pb.top + pb.height / 2, x1 = tb.left + tb.width / 2, y1 = tb.top + tb.height / 2;
+    f.style.fontSize = big + 'px'; document.body.appendChild(f);
+    b.style.visibility = 'hidden';
+    const a = f.animate([
+      { transform: `translate(${x0}px,${y0}px) translate(-50%,-50%) scale(1)`, opacity: 1 },
+      { transform: `translate(${(x0 + x1) / 2}px,${Math.min(y0, y1) - 60}px) translate(-50%,-50%) scale(.55)`, opacity: 1, offset: .55 },
+      { transform: `translate(${x1}px,${y1}px) translate(-50%,-50%) scale(${tb.height / big})`, opacity: 1 }
+    ], { duration: 1100, easing: 'cubic-bezier(.45,0,.3,1)' });
+    a.onfinish = () => { f.remove(); b.style.visibility = ''; sp.classList.remove('pop'); void sp.offsetWidth; sp.classList.add('pop'); Y.sfx('ding'); };
+  };
+
   const finishAll = async () => {
     await Y.talk('yeye', 'wr_sum');
     Y.set('c5w'); Y.addTo('items', 'pen');

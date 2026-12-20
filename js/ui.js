@@ -7,10 +7,17 @@
   /* ───────── 铺满屏幕：画面坐标 1024×640，宽出来的地方画面自己补上 ───────── */
   Y.view = { W: 1024, H: 640, k: 1, ox: 0, oy: 0, turn: false };
   const fit = () => {
-    const vw = innerWidth, vh = innerHeight, turn = vh > vw * 1.08;
-    const W = turn ? vh : vw, H = turn ? vw : vh;
+    const vw = innerWidth, vh = innerHeight;
+    /* 有的 App 把网页按更宽的尺寸排好、再整个缩小显示，手机排版就用不上了（古诗解释被挤出屏幕事故）。
+       按手机屏幕的真实大小排版，再放大铺满。只看触屏设备，电脑上缩放浏览器不受影响。 */
+    let s = 1;
+    if (screen.width && matchMedia('(pointer:coarse)').matches) s = Math.min(1, Math.min(screen.width, screen.height) / Math.min(vw, vh));
+    if (s > .97) s = 1;
+    const pw = vw * s, ph = vh * s, turn = ph > pw * 1.08;
+    const W = turn ? ph : pw, H = turn ? pw : ph;
     game.style.width = W + 'px'; game.style.height = H + 'px';
-    game.style.transform = turn ? `translate(${vw}px,0) rotate(90deg)` : '';
+    game.style.transform = (turn ? `translate(${vw}px,0) rotate(90deg)` : '') + (s < 1 ? ` scale(${1 / s})` : '');
+    Y.shrink = s;
     const k = Math.min(W / 1024, H / 640);
     Y.view = { W, H, k, ox: (W - 1024 * k) / 2, oy: (H - 640 * k) / 2, turn };
     game.style.setProperty('--k', k);
@@ -133,6 +140,20 @@
     return sheet.querySelector('.sh-body');
   };
   Y.closeSheet = () => { if (sheet) { sheet.remove(); sheet = null; document.body.classList.remove('sheet-on'); if (Y.onSheetClose) { const f = Y.onSheetClose; Y.onSheetClose = null; f(); } } };
+
+  /* 把一个东西从 from 飞到 to（递东西、字飞上招牌） */
+  Y.fly = (from, to, html, o = {}) => {
+    if (!from || !to || !Element.prototype.animate) return Promise.resolve();
+    const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), f = Y.el('div', 'flyit', html), sz = o.size || Math.max(a.width, a.height);
+    f.style.width = f.style.height = sz + 'px'; document.body.appendChild(f);
+    const x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = b.left + b.width * (o.tx ?? .5), y1 = b.top + b.height * (o.ty ?? .6);
+    const an = f.animate([
+      { transform: `translate(${x0}px,${y0}px) translate(-50%,-50%) scale(1)`, opacity: 1 },
+      { transform: `translate(${(x0 + x1) / 2}px,${Math.min(y0, y1) - 50}px) translate(-50%,-50%) scale(1.15)`, opacity: 1, offset: .5 },
+      { transform: `translate(${x1}px,${y1}px) translate(-50%,-50%) scale(${o.end ?? .6})`, opacity: o.fade ? 0 : 1 }
+    ], { duration: o.ms || 850, easing: 'cubic-bezier(.45,0,.3,1)' });
+    return new Promise(r => { an.onfinish = () => { f.remove(); r(); }; });
+  };
 
   /* 飘爱心、星星 */
   Y.hearts = (root, px, py, n, ch) => {

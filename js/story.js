@@ -219,7 +219,7 @@
     if (arg === 'from_theater' && Y.has('u7s') && !Y.has('u7i') && !Y.has('pbhi')) { Y.set('pbhi'); Y.map.refreshSpots(); await Y.talk('yeye', 'n_idea'); }
     if (St.allDone4() && !Y.has('end4')) { Y.set('end4'); await Y.chat([['yeye', 'n_end7'], ['yeye', 'n_end8']]); await St.chapterCard(4); }
     /* 第五章开始：下雪了，小广场上要办冬日集市 */
-    if (Y.has('end4') && !Y.has('c5hi')) { Y.set('c5hi'); Y.fair.snow(Y.scenes.map.root, true); Y.map.refreshSpots(); Y.map.updHud(); await Y.chat([['yeye', 'n_c5a'], ['yeye', 'n_c5b'], ['yeye', 'n_c5c']]); }
+    if (Y.has('end4') && !Y.has('c5hi')) { Y.set('c5hi'); Y.fair.snow(Y.scenes.map.root, true); await Y.map.winter(); Y.map.refreshSpots(); Y.map.updHud(); await Y.chat([['yeye', 'n_c5a'], ['yeye', 'n_c5b'], ['yeye', 'n_c5c']]); }
     if (St.allDone5() && !Y.has('end5')) { Y.set('end5'); await Y.chat([['yeye', 'n_end9'], ['yeye', 'n_end10']]); await St.chapterCard(5); await Y.chat([['yeye', 'n_fin1'], ['yeye', 'n_fin2']]); }
     Y.map.updHud();
   };
@@ -257,7 +257,7 @@
     Y.map.setBusy(true);
     const t = Y.el('div', 'title');
     const has = !!Y.S.pick;
-    t.innerHTML = `<div class="tcard"><div class="tyy">${Y.yeye()}</div><h1>拾字岛</h1><p>三年级语文 · 秋天的小岛</p><div class="row"><button class="pill big" data-v="go">${has ? '继续玩' : '开始'}</button>${has ? '<button class="pill alt" data-v="new">从头玩</button>' : ''}</div><small>进度只存在这台设备上</small></div>`;
+    t.innerHTML = `<div class="tcard"><div class="tyy">${Y.yeye()}</div><h1>拾字岛</h1><p>三年级语文 · 秋天的小岛</p><div class="row"><button class="pill big" data-v="go">${has ? '继续玩' : '开始'}</button>${has ? '<button class="pill alt" data-v="new">从头玩</button>' : ''}</div><small>进度只存在这台设备上 · 版本 ${Y.VER}</small></div>`;
     document.getElementById('ui').appendChild(t);
     t.addEventListener('click', async e => {
       const b = e.target.closest('[data-v]'); if (!b) return;

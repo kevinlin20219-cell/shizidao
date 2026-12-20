@@ -76,6 +76,12 @@
   const rnd = Y.rnd;
   /* 房子单独烘成一块块，放进“按脚的位置排前后”的那一层：主角走到房子后面会被挡住 */
   const FG = [], FGL = {};
+  /* 第五章下雪以后，小岛换成冬天：草地盖上雪，树顶、松树、山尖、蘑菇顶都积了雪 */
+  let WIN = false;
+  const SNOW = `fill="#fbfdff" stroke="${LINE}" stroke-width="1.8" stroke-linejoin="round"`;
+  const capT = (x, y, s) => WIN ? `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-33 -60 Q-31 -79 -13 -79 Q-3 -79 0 -73 Q5 -81 15 -80 Q32 -78 34 -60 Q28 -55 23 -61 Q17 -54 10 -60 Q3 -53 -4 -60 Q-11 -54 -18 -60 Q-26 -54 -33 -60z" ${SNOW}/><path d="M-41 -40 Q-38 -52 -27 -52 Q-30 -45 -34 -46 Q-37 -40 -41 -40z M41 -40 Q38 -52 27 -52 Q30 -45 34 -46 Q37 -40 41 -40z" ${SNOW}/><path d="M-22 -72 q8 -4 16 -1" stroke="#dbe8f6" stroke-width="2" fill="none" stroke-linecap="round"/></g>` : '';
+  const tree = (x, y, s, g, fr) => Y.tree(x, y, s, g, fr) + capT(x, y, s);
+  const pine = (x, y, s) => Y.pine(x, y, s) + (WIN ? `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -78 L-11 -58 Q-6 -54 -2 -58 Q2 -53 6 -57 Q9 -54 11 -58z" ${SNOW}/><path d="M-9 -46 L-15 -34 Q-9 -30 -4 -34 Q1 -29 6 -33 Q11 -30 15 -34 L9 -46z" ${SNOW}/></g>` : '');
   const fg = (id, base, box, art) => { FG.push({ id, y: base, box, art }); return ''; };
   function drawGround() {
     Y.reseed(11); FG.length = 0;
@@ -85,31 +91,32 @@
     m += `<g transform="translate(90 560)">${Y.cloudS(.7)}</g><g transform="translate(-140 120)">${Y.cloudS(.6)}</g><g transform="translate(1160 600)">${Y.cloudS(.6)}</g>`;
     /* 远处的春夏岛（下册），雾还没散，桥断了 */
     const FAR = 'M-80 10 C-80 -40 -30 -70 20 -66 C70 -62 100 -30 96 10 C92 50 40 70 -10 66 C-60 62 -80 40 -80 10z';
-    m += `<g transform="translate(985 158) scale(.78)"><path d="${FAR}" fill="#d4f7ef" transform="scale(1.14)"/><g transform="translate(0 8)"><path d="${FAR}" fill="url(#mcliff)" ${OL}/></g><path d="${FAR}" fill="url(#msd)" ${OL}/><path d="${FAR}" fill="#cdf2ae" transform="scale(.86)"/>${Y.tree(-30, 12, .55, 'mck')}${Y.hut(22, -26, .9, '#ffb3c9')}${Y.tree(48, 28, .5, 'mck')}${Y.tree(-6, 42, .45, 'gtree')}</g>`;
+    m += `<g transform="translate(985 158) scale(.78)"><path d="${FAR}" fill="#d4f7ef" transform="scale(1.14)"/><g transform="translate(0 8)"><path d="${FAR}" fill="url(#mcliff)" ${OL}/></g><path d="${FAR}" fill="url(#msd)" ${OL}/><path d="${FAR}" fill="#cdf2ae" transform="scale(.86)"/>${tree(-30, 12, .55, 'mck')}${Y.hut(22, -26, .9, '#ffb3c9')}${tree(48, 28, .5, 'mck')}${tree(-6, 42, .45, 'gtree')}</g>`;
     const plank = (x, y) => `<rect x="${x - 10}" y="${y - 5}" width="20" height="10" rx="3" fill="url(#gwood)" stroke="${LINE}" stroke-width="1.5" transform="rotate(71 ${x} ${y})"/>`;
     m += `<path d="M848 214 L886 201 M928 186 L911 192" stroke="#a8744c" stroke-width="2"/>` + [[852, 213], [864, 208], [876, 204], [912, 192], [924, 187]].map(p => plank(...p)).join('');
     /* 主岛：浅水 → 岛下的影子 → 岛的厚度 → 沙滩 → 草地的厚度 → 草地 */
     m += `<path d="${ISL}" ${SC(1.09)} fill="#c7f4ef" opacity=".85"/><path d="${ISL}" ${SC(1.045)} fill="#e2fbf3"/><g transform="translate(0 20)"><path d="${ISL}" fill="#1f6d8a" opacity=".16"/></g>`;
     m += `<g transform="translate(0 13)"><path d="${ISL}" fill="url(#mcliff)" stroke="${LINE}" stroke-width="2"/></g>`;
     m += `<path d="${ISL}" fill="url(#msd)" stroke="${LINE}" stroke-width="2"/><path d="${ISL}" ${SC(.988)} fill="none" stroke="#fffaf0" stroke-width="3" opacity=".9"/>`;
-    m += `<g transform="translate(0 7)"><path d="${ISL}" ${SC(.93)} fill="url(#mgside)"/></g><path d="${ISL}" ${SC(.93)} fill="url(#mgr)"/>`;
-    m += `<g clip-path="url(#mcg)"><ellipse cx="255" cy="215" rx="190" ry="120" fill="#ffd9a2" opacity=".55"/><ellipse cx="705" cy="190" rx="160" ry="95" fill="#ffe2b4" opacity=".5"/><ellipse cx="190" cy="440" rx="120" ry="75" fill="#eefbbe" opacity=".85"/><rect width="1024" height="640" fill="url(#mlt)"/><rect width="1024" height="640" fill="url(#mdk)"/></g><path d="${ISL}" ${SC(.93)} fill="none" stroke="#f3ffd8" stroke-width="3" opacity=".8"/>`;
+    m += `<g transform="translate(0 7)"><path d="${ISL}" ${SC(.93)} fill="url(#${WIN ? 'mgsidew' : 'mgside'})"/></g><path d="${ISL}" ${SC(.93)} fill="url(#${WIN ? 'mgrw' : 'mgr'})"/>`;
+    m += `<g clip-path="url(#mcg)"><ellipse cx="255" cy="215" rx="190" ry="120" fill="${WIN ? '#ffffff' : '#ffd9a2'}" opacity="${WIN ? .8 : .55}"/><ellipse cx="705" cy="190" rx="160" ry="95" fill="${WIN ? '#e6f0fb' : '#ffe2b4'}" opacity=".5"/><ellipse cx="190" cy="440" rx="120" ry="75" fill="${WIN ? '#f7fbff' : '#eefbbe'}" opacity=".85"/><rect width="1024" height="640" fill="url(#mlt)"/><rect width="1024" height="640" fill="url(#mdk)"/></g><path d="${ISL}" ${SC(.93)} fill="none" stroke="#f3ffd8" stroke-width="3" opacity=".8"/>`;
     let tf = '';
-    for (let i = 0; i < 90; i++) { const x = 140 + rnd() * 720, y = 120 + rnd() * 470; if (((x - 490) / 345) ** 2 + ((y - 352) / 235) ** 2 > 1) continue; tf += i % 3 ? `<path transform="translate(${x.toFixed(0)} ${y.toFixed(0)})" d="M-6 0 q1 -7 3 -2 q1 -8 3 -1 q2 -7 4 0" stroke="#6fb35e" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".7"/>` : `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><circle r="2.8" fill="${['#fff', '#ffd6e2', '#fff3b0'][(i >> 2) % 3]}"/><circle r="1.1" fill="#ffc94f"/></g>`; }
+    for (let i = 0; i < 90; i++) { const x = 140 + rnd() * 720, y = 120 + rnd() * 470; if (((x - 490) / 345) ** 2 + ((y - 352) / 235) ** 2 > 1) continue; tf += i % 3 ? `<path transform="translate(${x.toFixed(0)} ${y.toFixed(0)})" d="M-6 0 q1 -7 3 -2 q1 -8 3 -1 q2 -7 4 0" stroke="${WIN ? '#a9c2d8' : '#6fb35e'}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="${WIN ? .55 : .7}"/>` : WIN ? `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><circle r="2.6" fill="#fff" stroke="#c9dcef" stroke-width="1"/></g>` : `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><circle r="2.8" fill="${['#fff', '#ffd6e2', '#fff3b0'][(i >> 2) % 3]}"/><circle r="1.1" fill="#ffc94f"/></g>`; }
     m += tf;
     /* 小路 */
     const RD = 'M470 560 Q468 420 495 345 M495 345 Q400 318 300 330 M470 560 Q330 525 215 470 M470 560 Q600 560 712 586 M495 345 Q600 300 690 292 M495 345 Q610 380 725 456 M415 470 Q450 420 495 345 M712 586 Q760 590 800 588';
     m += `<path d="${RD}" fill="none" stroke="#dcb27e" stroke-width="28" stroke-linecap="round"/><path d="${RD}" fill="none" stroke="#fbe7c4" stroke-width="20" stroke-linecap="round"/><path d="${RD}" fill="none" stroke="#f1d3a2" stroke-width="10" stroke-dasharray="0 22" stroke-linecap="round"/><path d="${RD}" fill="none" stroke="#fffaf0" stroke-width="4" stroke-dasharray="0 22" stroke-dashoffset="1.6" stroke-linecap="round"/>`;
     /* 古诗山：石径斜斜，白云里有人家，山脚是枫林 */
     m += `<path d="M108 312 Q150 200 196 170 Q228 150 256 176 Q290 210 322 312z" fill="#f7dcc8" ${OL}/><path d="M150 318 Q205 200 262 122 Q288 100 312 124 Q362 196 414 318z" fill="url(#mmt)" ${OL}/><path d="M290 110 Q302 108 312 124 Q362 196 414 318 L336 318 Q326 226 290 110z" fill="#d27e56" opacity=".26"/><path d="M158 310 Q206 204 262 126" fill="none" stroke="#fff5e6" stroke-width="4" stroke-linecap="round" opacity=".9"/>`;
+    if (WIN) m += `<path d="M236 158 Q256 128 268 116 Q288 98 306 118 Q322 138 338 162 Q328 156 318 164 Q308 152 297 162 Q286 150 275 162 Q264 152 253 164 Q244 154 236 158z" ${SNOW}/><path d="M178 186 Q196 166 214 158 Q236 152 250 170 Q241 166 233 175 Q223 166 213 176 Q201 168 191 180 Q184 177 178 186z" ${SNOW}/>`;
     m += `<path d="M216 206 q12 -6 24 0 M332 186 q10 -5 20 0 M190 268 q14 -6 28 0 M352 262 q12 -5 24 0" stroke="#d98b62" stroke-width="2" fill="none" opacity=".5" stroke-linecap="round"/>`;
-    m += Y.pine(318, 200, .32) + Y.pine(236, 250, .42) + Y.pine(150, 236, .36);
+    m += pine(318, 200, .32) + pine(236, 250, .42) + pine(150, 236, .36);
     m += `<path d="M276 316 L304 284 L266 254 L298 220 L270 190 L292 160 L280 142" fill="none" stroke="#c99a72" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/><path d="M276 316 L304 284 L266 254 L298 220 L270 190 L292 160 L280 142" fill="none" stroke="#fff7ea" stroke-width="6" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/>`;
     m += `<ellipse cx="282" cy="238" rx="96" ry="9" fill="#fff" opacity=".5"/>`;
     m += `<g transform="translate(288 132) scale(.36)"><ellipse cy="12" rx="34" ry="7" fill="url(#gsh)"/><rect x="-22" y="-22" width="44" height="34" rx="5" fill="url(#gwall)" stroke="${LINE}" stroke-width="3"/><path d="M-32 -18 Q0 -54 32 -18 Q0 -26 -32 -18z" fill="#ff8a8a" stroke="${LINE}" stroke-width="3"/><rect x="-14" y="-6" width="11" height="18" rx="4" fill="#c07c70"/><circle cx="10" cy="-4" r="6" fill="url(#gwin)" stroke="#fff" stroke-width="2"/></g>`;
     m += `<g transform="translate(258 150)">${Y.cloudS(.5)}</g><g transform="translate(332 132)">${Y.cloudS(.4)}</g>`;
     /* 山脚的枫树、诗亭、路灯、长椅：和房子一样参与前后排序，主角走到它们后面就会被挡住 */
-    const tr = (id, x, y, k, g) => fg(id, y, [x - 48 * k, y - 86 * k, 96 * k, 104 * k].map(Math.round), Y.tree(x, y, k, g));
+    const tr = (id, x, y, k, g) => fg(id, y, [x - 48 * k, y - 86 * k, 96 * k, 104 * k].map(Math.round), tree(x, y, k, g));
     m += tr('mp1', 212, 302, .5, 'gmaple') + tr('mp2', 172, 312, .62, 'gmaple') + tr('mp3', 240, 320, .42, 'gmaple');
     /* 诗亭：山脚下的小亭子 */
     m += fg('pav', 326, [220, 280, 84, 54], `<g transform="translate(262 326)"><ellipse cy="4" rx="26" ry="6" fill="url(#gsh)"/><rect x="-18" y="-26" width="5" height="30" rx="2" fill="#d9534f" ${OL}/><rect x="13" y="-26" width="5" height="30" rx="2" fill="#d9534f" ${OL}/><path d="M-30 -24 Q0 -44 30 -24 Q24 -20 0 -22 Q-24 -20 -30 -24z" fill="url(#groofG)" ${OL}/><path d="M-30 -24 l-5 -5 M30 -24 l5 -5" stroke="${LINE}" stroke-width="2" stroke-linecap="round"/><rect x="-10" y="-20" width="20" height="9" rx="2" fill="#fff6e0" stroke="#d9a96a" stroke-width="1.2"/></g>`);
@@ -118,8 +125,9 @@
       (h ? `<path d="M-11 4 V-14 Q0 -26 11 -14 V4z" fill="#c07c70" ${OL}/><path d="M-3.5 3 V-22 M3.5 3 V-22" stroke="#a5635a" stroke-width="1.3"/><circle cx="6.5" cy="-6" r="1.8" fill="#ffd166"/><ellipse cy="9" rx="15" ry="3.6" fill="url(#gstone)" ${OL}/>${Y.win(0, -35, 6, 4)}` + [[-34, 2, '#ff8fab'], [-40, -2, '#fff'], [34, 2, '#ffd166'], [40, -2, '#c9a8ff']].map(([a, b, c]) => `<circle cx="${a}" cy="${b}" r="3.4" fill="${c}" stroke="#fff" stroke-width="1"/>`).join('') : '') +
       `<ellipse cy="-41" rx="56" ry="8" fill="#ffe9da" ${OL}/><path d="M-40 -38 v-4 M-26 -36 v-5 M-12 -35 v-5 M0 -35 v-5 M12 -35 v-5 M26 -36 v-5 M40 -38 v-4" stroke="#f1c9b2" stroke-width="1.4"/>` +
       `<path d="M-66 -46 Q-62 -110 0 -114 Q62 -110 66 -46 Q0 -32 -66 -46z" fill="url(#gmush)" ${OL}/><circle cx="-36" cy="-70" r="10" fill="#fff"/><circle cx="6" cy="-92" r="12" fill="#fff"/><circle cx="40" cy="-64" r="9" fill="#fff"/><circle cx="-8" cy="-58" r="6" fill="#fff"/><circle cx="24" cy="-80" r="4.5" fill="#fff"/><path d="M-44 -64 a10 10 0 0 0 16 0 M30 -60 a9 9 0 0 0 16 0" stroke="#ffc6c6" stroke-width="2" fill="none"/><ellipse cx="-30" cy="-94" rx="16" ry="8" fill="#fff" opacity=".45" transform="rotate(-25 -30 -94)"/></g>`;
-    m += Y.tree(735, 160, .7, 'gyel') + Y.tree(770, 205, .9, 'gtree', '#ff7a8a') + Y.tree(640, 232, .75, 'gyel') + Y.tree(600, 262, .6, 'gtree', '#ffd166') + Y.tree(815, 262, .7, 'gmaple');
-    m += fg('forest', 274, [596, 136, 204, 170], mush(700, 268, 1, true) + mush(648, 292, .42) + mush(756, 290, .36));
+    m += tree(735, 160, .7, 'gyel') + tree(770, 205, .9, 'gtree', '#ff7a8a') + tree(640, 232, .75, 'gyel') + tree(600, 262, .6, 'gtree', '#ffd166') + tree(815, 262, .7, 'gmaple');
+    const mushW = (x, y, k, h) => mush(x, y, k, h) + (WIN ? `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-54 -82 Q-46 -108 0 -113 Q46 -108 54 -82 Q47 -76 39 -82 Q29 -74 19 -82 Q9 -74 -1 -82 Q-11 -74 -21 -82 Q-31 -74 -41 -82 Q-48 -76 -54 -82z" ${SNOW}/></g>` : '');
+    m += fg('forest', 274, [596, 136, 204, 170], mushW(700, 268, 1, true) + mushW(648, 292, .42) + mushW(756, 290, .36));
     /* 故事屋：叠起来的书，屋顶是一本打开的书 */
     m += fg('story', 318, [372, 136, 248, 236], `<g transform="translate(495 312)"><ellipse cy="10" rx="95" ry="16" fill="url(#gsh)"/><circle cx="0" cy="-60" r="110" fill="url(#gwarm)" opacity=".5"/>
 <rect x="-72" y="-32" width="144" height="40" rx="9" fill="url(#mbP)" ${OL}/><rect x="58" y="-28" width="10" height="32" rx="3" fill="#fff8ec"/><path d="M60 -20 h6 M60 -12 h6 M60 -4 h6" stroke="#ead7c4" stroke-width="1.5"/><path d="M-62 -32 V8 M-56 -32 V8 M46 -32 V8" stroke="#e4789a" stroke-width="2"/>
@@ -137,8 +145,9 @@ ${Y.win(-34, -50, 9)}${Y.win(34, -50, 9)}${Y.win(0, -86, 8)}
 ${Y.union([[-58, -112, 34], [58, -112, 34], [-34, -146, 38], [30, -150, 40], [0, -120, 40], [-70, -80, 22], [72, -80, 22]], 'url(#gyel)', 2.3)}
 <path d="M-80 -100 q14 10 30 4 M40 -92 q16 8 34 -4 M-30 -168 q14 -8 30 0" stroke="${LINE}" stroke-width="1.6" fill="none" opacity=".2"/><ellipse cx="-38" cy="-170" rx="16" ry="8" fill="url(#ghi)"/><circle cx="-74" cy="-108" r="6" fill="#fff" opacity=".35"/>
 ${[[-50, -128, '#ff8a6a'], [44, -136, '#ff8a6a'], [-14, -160, '#ffb36b'], [64, -100, '#ff8a6a'], [-66, -94, '#ffb36b']].map(([a, b, c]) => `<circle cx="${a}" cy="${b}" r="4.2" fill="${c}" stroke="${LINE}" stroke-width="1.1"/>`).join('')}
+${WIN ? `<path d="M-68 -158 Q-64 -187 -34 -185 Q-14 -185 -4 -177 Q6 -193 30 -191 Q63 -189 70 -158 Q62 -150 54 -158 Q44 -148 34 -156 Q24 -148 14 -156 Q4 -148 -6 -156 Q-16 -148 -26 -156 Q-36 -148 -46 -156 Q-57 -150 -68 -158z" ${SNOW}/><path d="M-90 -112 Q-86 -134 -64 -136 Q-66 -126 -74 -126 Q-80 -116 -90 -112z M90 -112 Q86 -134 64 -136 Q66 -126 74 -126 Q80 -116 90 -112z" ${SNOW}/>` : ''}
 <rect x="-46" y="-84" width="92" height="9" rx="3" fill="url(#gwood)" ${OL}/>${[-40, -28, -16, -4, 8, 20, 32, 44].map(x => `<path d="M${x} -84 V-96" stroke="#c98d5e" stroke-width="2.4" stroke-linecap="round"/>`).join('')}<path d="M-44 -96 H44" stroke="#c98d5e" stroke-width="2.4"/>
-<path d="M-30 -84 V-118 Q-30 -124 -24 -124 H24 Q30 -124 30 -118 V-84z" fill="url(#gwall)" ${OL}/><path d="M-38 -120 L0 -146 L38 -120z" fill="url(#groofG)" ${OL}/>${Y.scal(-30, 30, -128, 10, '#e2f7cf')}
+<path d="M-30 -84 V-118 Q-30 -124 -24 -124 H24 Q30 -124 30 -118 V-84z" fill="url(#gwall)" ${OL}/><path d="M-38 -120 L0 -146 L38 -120z" fill="url(#groofG)" ${OL}/>${WIN ? `<path d="M-37 -121 L0 -146 L37 -121 Q29 -115 22 -121 Q14 -115 7 -121 Q0 -115 -7 -121 Q-14 -115 -22 -121 Q-29 -115 -37 -121z" ${SNOW}/>` : ''}${Y.scal(-30, 30, -128, 10, '#e2f7cf')}
 <rect x="-22" y="-116" width="26" height="18" rx="3" fill="#4f7a6a" stroke="#c98d5e" stroke-width="3"/><path d="M-18 -110 h10 M-18 -105 h16" stroke="#fff" stroke-width="1.4" opacity=".8"/>${Y.win(17, -104, 6.5, 4)}
 <path d="M-8 -76 V2 M8 -76 V2" stroke="#a8744c" stroke-width="2"/>${[-66, -54, -42, -30, -18, -6].map(y => `<path d="M-8 ${y} H8" stroke="#c98d5e" stroke-width="3" stroke-linecap="round"/>`).join('')}
 <path d="M54 -96 V-80" stroke="#a8744c" stroke-width="1.6"/></g>`);
@@ -192,7 +201,7 @@ ${Y.fence(-84, 4, 2)}${Y.fence(58, 4, 2)}${Y.bed(-46, 15, 3, ['#ff8fab', '#ffd16
     return m;
   }
   const MDEFS = `<linearGradient id="msea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8f1f5"/><stop offset=".5" stop-color="#76d3e9"/><stop offset="1" stop-color="#43a9dd"/></linearGradient>
-<radialGradient id="mgr" cx=".4" cy=".36" r=".72"><stop offset="0" stop-color="#e6f8b6"/><stop offset=".62" stop-color="#b6e28d"/><stop offset="1" stop-color="#8fc874"/></radialGradient>
+<radialGradient id="mgrw" cx=".4" cy=".36" r=".72"><stop offset="0" stop-color="#ffffff"/><stop offset=".62" stop-color="#eef5fd"/><stop offset="1" stop-color="#d4e4f5"/></radialGradient><linearGradient id="mgsidew" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c7d9ea"/><stop offset="1" stop-color="#a5bfd6"/></linearGradient><radialGradient id="mgr" cx=".4" cy=".36" r=".72"><stop offset="0" stop-color="#e6f8b6"/><stop offset=".62" stop-color="#b6e28d"/><stop offset="1" stop-color="#8fc874"/></radialGradient>
 <linearGradient id="msd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6e2"/><stop offset="1" stop-color="#f4d29e"/></linearGradient>
 <clipPath id="mcg"><path d="${ISL}" ${SC(.93)}/></clipPath>
 <radialGradient id="mlt" cx=".22" cy=".18" r=".65"><stop offset="0" stop-color="#fffbe2" stop-opacity=".7"/><stop offset="1" stop-color="#fffbe2" stop-opacity="0"/></radialGradient>
@@ -374,18 +383,26 @@ ${Y.fence(-84, 4, 2)}${Y.fence(58, 4, 2)}${Y.bed(-46, 15, 3, ['#ff8fab', '#ffd16
     if (busy) return;
     const q = Y.svgPt(svg, e);
     /* 点在叶子附近也算抓到（叶子在动，孩子手指不一定点得准） */
-    let lf = e.target.closest('.leaf');
+    let lf = e.target.closest('.leaf'), tg = e.target;
+    /* 叶子外面那圈透明的大圈只是帮手指点中叶子：点的地方离叶子中心远、下面又是任务点或居民时，让给任务点 */
+    if (lf) {
+      const r = lf.getBoundingClientRect();
+      if (Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY) > r.width * .24) {
+        const under = document.elementsFromPoint(e.clientX, e.clientY).find(el => !el.closest('.leaf') && el.closest('[data-spot],[data-folk]'));
+        if (under) { lf = null; tg = under; }
+      }
+    }
     /* 点在任务点、居民身上时，先管任务点，不让飘过的叶子抢走 */
-    if (!lf && leavesG && !e.target.closest('[data-spot],[data-folk]')) {
+    if (!lf && leavesG && !tg.closest('[data-spot],[data-folk]')) {
       const R = Math.max(30, 44 * Y.view.k); let best = R;
       for (const l of leavesG.children) { const r = l.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY); if (d < best) { best = d; lf = l; } }
     }
     if (lf) { catchLeaf(lf, q); return; }
     if (bubEl) { bubEl.remove(); bubEl = null; }
     const ring = Y.el('i', 'ring'); const [px, py] = Y.toScreen(q.x, q.y); ring.style.left = px + 'px'; ring.style.top = py + 'px'; root.appendChild(ring); setTimeout(() => ring.remove(), 800);
-    const fg = e.target.closest('[data-folk]');
+    const fg = tg.closest('[data-folk]');
     if (fg) { const f = FOLK[fg.dataset.folk]; const [x, y] = besideFolk(f); M.walkTo(x, y, { folk: f.id }); return; }
-    const sgEl = e.target.closest('[data-spot]');
+    const sgEl = tg.closest('[data-spot]');
     const sg = sgEl ? SPOTS[sgEl.dataset.spot] : Object.values(SPOTS).find(s => !s.deco && s.vis() && Math.hypot(q.x - s.x, q.y - (s.y - 20)) < 40);
     if (sg) { const [x, y] = sg.at || [sg.x + 36, sg.y + 6]; M.walkTo(x, y, { spot: sg.id }); return; }
     const pile = PILES.findIndex(([x, y]) => Math.hypot(q.x - x, q.y - (y - 8)) < 40);
@@ -492,12 +509,25 @@ ${Y.fence(-84, 4, 2)}${Y.fence(58, 4, 2)}${Y.bed(-46, 15, 3, ['#ff8fab', '#ffd16
     raf = requestAnimationFrame(step);
   };
 
+  /* 第五章开始下雪：重新画一张冬天的地面和前景，画好以后再换上（不闪） */
+  M.winter = async () => {
+    if (WIN) return; WIN = true;
+    if (!svg) return;
+    const old = FG.slice(), gr = Y.bake(drawGround(), -500, -300, 2024, 1240, MDEFS);
+    const bs = FG.map(p => Y.bake(p.art, ...p.box, MDEFS));
+    await Promise.all([gr.ready, ...bs.map(b => b.ready)]);
+    const img = svg.querySelector(':scope > image'); if (img) img.setAttribute('href', gr.url);
+    FG.forEach((p, i) => { const o = old.find(q => q.id === p.id); if (!o || !o.el) return; o.el.innerHTML = bs[i].tag + (FGL[p.id] || ''); p.el = o.el; p.see = o.see; mask(p, bs[i].url); });
+    svg.setAttribute('aria-label', '下雪的小岛地图');
+  };
+
   /* ───────── 画面 ───────── */
   Y.scenes.map = {
     mood: 'day',
     async build(r) {
       root = r;
-      svg = Y.newSvg(r, '秋天的小岛地图');
+      WIN = Y.has('c5hi');
+      svg = Y.newSvg(r, WIN ? '下雪的小岛地图' : '秋天的小岛地图');
       const gr = Y.bake(drawGround(), -500, -300, 2024, 1240, MDEFS);
       svg.innerHTML = `<defs>${MDEFS}</defs>${gr.tag}<g class="live">${drawLive()}</g><g class="piles"></g><g class="folk"></g><g class="leaves"></g><g class="fx"></g><g class="mark"><g class="mk"><ellipse cy="64" rx="22" ry="7" fill="#fff" opacity=".55"/><path d="M-13 -12 H13 L0 6z" fill="#ff7fa3" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cy="-22" r="9" fill="#ff7fa3" stroke="#fff" stroke-width="3"/></g></g><g pointer-events="none">${TOP}</g>`;
       folkG = svg.querySelector('.folk'); fxG = svg.querySelector('.fx'); leavesG = svg.querySelector('.leaves'); markG = svg.querySelector('.mark'); mark.el = markG;

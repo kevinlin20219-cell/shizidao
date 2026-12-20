@@ -160,9 +160,9 @@ ${Y.chara('squ', 50).replace('<svg ', '<svg x="520" y="482" ')}</g>${seal('洞',
   };
 
   /* ═════════ 夜书所见 ═════════ */
-  const GC = [[392, 528], [452, 534], [520, 532], [584, 528]];
+  const GC = [[386, 530], [452, 536], [522, 534], [592, 530]];
   const LS = { river: [300, 334], house: [548, 440], fence: [470, 496] };
-  const clump = (x, y, i) => `<g class="gc" data-g="${i}" transform="translate(${x} ${y})"><rect x="-28" y="-46" width="56" height="58" fill="#fff" opacity=".001"/><g class="gci">${[-16, -8, 0, 8, 16].map((d, j) => `<path d="M${d} 6 Q${d + (j - 2) * 3} -14 ${d + (j - 2) * 8} -${26 + (j % 2) * 8}" stroke="${['#6fae7a', '#8fc98a', '#5e9c6c'][j % 3]}" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}</g>${i === 2 ? `<g class="cri"><ellipse cx="2" cy="-6" rx="9" ry="5" fill="#8a5a3a" stroke="${LINE}" stroke-width="1.4"/><circle cx="-7" cy="-8" r="4" fill="#6a4030" stroke="${LINE}" stroke-width="1.2"/><path d="M-9 -11 Q-18 -26 -26 -24 M-8 -12 Q-14 -28 -6 -32" stroke="${LINE}" stroke-width="1.2" fill="none"/><path d="M6 -2 l8 6 M0 -2 l-2 7" stroke="${LINE}" stroke-width="1.4"/></g>` : ''}<rect x="-26" y="-40" width="52" height="50" fill="transparent"/></g>`;
+  const clump = (x, y, i) => `<g class="ygc" data-g="${i}" transform="translate(${x} ${y})"><rect x="-32" y="-58" width="64" height="74" fill="#fff" opacity=".001"/><ellipse cx="0" cy="7" rx="25" ry="7" fill="#2c5a40" opacity=".55"/>${i === 2 ? `<g class="notes" pointer-events="none"><circle class="nglow" cy="-30" r="34" fill="url(#ylamp)"/>${['♪', '♫', '♪'].map((n, j) => `<text class="ynote" x="${-30 + j * 26}" y="${-50 - (j % 2) * 12}" font-size="36" fill="#ffe08a" text-anchor="middle" style="animation-delay:${j * .4}s">${n}</text>`).join('')}</g><circle class="gring" r="40" cy="-14" fill="none" stroke="#ffe08a" stroke-width="4" stroke-dasharray="8 7"/>` : ''}<g class="gci">${[-16, -8, 0, 8, 16].map((d, j) => `<path d="M${d} 6 Q${d + (j - 2) * 3} -14 ${d + (j - 2) * 8} -${26 + (j % 2) * 8}" stroke="${['#6fae7a', '#8fc98a', '#5e9c6c'][j % 3]}" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}</g>${i === 2 ? `<g class="cri"><ellipse cx="2" cy="-6" rx="9" ry="5" fill="#8a5a3a" stroke="${LINE}" stroke-width="1.4"/><circle cx="-7" cy="-8" r="4" fill="#6a4030" stroke="${LINE}" stroke-width="1.2"/><path d="M-9 -11 Q-18 -26 -26 -24 M-8 -12 Q-14 -28 -6 -32" stroke="${LINE}" stroke-width="1.2" fill="none"/><path d="M6 -2 l8 6 M0 -2 l-2 7" stroke="${LINE}" stroke-width="1.4"/></g>` : ''}<rect x="-26" y="-40" width="52" height="50" fill="transparent"/></g>`;
   const YE = {
     id: 'ye', t: '夜书所见', a: '〔宋〕叶绍翁', mood: 'poem',
     lines: ['<span data-k="xiao">萧萧</span>梧叶送寒声', '江上秋风动<span data-k="ke">客情</span>', '知有儿童<span data-k="tiao">挑</span><span data-k="cu">促织</span>', '夜深<span data-k="li">篱落</span>一灯明'],
@@ -203,9 +203,17 @@ ${Object.keys(LS).map(id => ring(LS[id][0], LS[id][1], 'ls', `data-s="${id}"`)).
       if (c.step === 0 && c.waiting && e.target.closest('.wt')) { c.cls('shake2'); Y.sfx('rustle'); c.lit('xiao'); Y.story.jar('xiaoxiao'); c.after(900, () => { c.tip('y_xiao', true); c.next(); }); return; }
       if (c.step === 1 && c.waiting && e.target.closest('.ke')) { c.cls('home2'); Y.sfx('ding'); c.lit('ke'); c.tip('y_ke', true); c.next(); return; }
       if (c.step === 2 && c.waiting) {
-        const g = e.target.closest('.gc'); if (!g) return;
-        if (g.dataset.g !== '2') { Y.sfx('rustle'); const i = g.querySelector('.gci'); i.classList.remove('rs'); void i.getBoundingClientRect(); i.classList.add('rs'); c.lit('cu'); c.tip('y_no', true); return; }
-        c.stopChirp(); c.uncls('s2'); c.cls('found'); Y.sfx('chirp'); c.lit('tiao'); c.lit('cu'); Y.story.jar('cuzhi'); c.after(1200, () => { c.tip('y_tiao', true); c.next(); }); return;
+        let g = e.target.closest('.ygc');
+        /* 没正好点在草上（点在篱笆、地面上）：草丛那一带就算点了最近的那丛 */
+        if (!g) {
+          const m = v.getScreenCTM(); if (!m) return;
+          const pt = v.ownerSVGElement.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(m.inverse());
+          if (p.x < 340 || p.x > 640 || p.y < 450 || p.y > 580) return;
+          let best = 1e9; v.querySelectorAll('.ygc').forEach(k => { const [x, y] = GC[+k.dataset.g], d = Math.hypot(p.x - x, p.y - (y - 18)); if (d < best) { best = d; g = k; } });
+          if (!g) return;
+        }
+        if (g.dataset.g !== '2') { Y.sfx('rustle'); const i = g.querySelector('.gci'); i.classList.remove('rs'); void i.getBoundingClientRect(); i.classList.add('rs'); c.lit('cu'); c.tip('y_no', true); if (++c.miss >= 1) c.cls('hint2'); return; }
+        c.stopChirp(); c.uncls('s2'); c.uncls('hint2'); c.cls('found'); Y.sfx('chirp'); c.lit('tiao'); c.lit('cu'); Y.story.jar('cuzhi'); c.after(1200, () => { c.tip('y_tiao', true); c.next(); }); return;
       }
       if (c.step === 3 && c.waiting) {
         const s = e.target.closest('.ls'); if (!s) return;
@@ -265,7 +273,7 @@ ${Object.keys(LS).map(id => ring(LS[id][0], LS[id][1], 'ls', `data-s="${id}"`)).
   const makeCtl = P => {
     const v = pv;
     const c = {
-      v, step: 0, waiting: false, red: 0,
+      v, step: 0, waiting: false, red: 0, miss: 0,
       cls: k => v.classList.add(k), uncls: k => v.classList.remove(k), has: k => v.classList.contains(k),
       say: (...k) => Y.say(...k), tip: (k, quiet) => colTip.set(k, quiet), lit: k => Y.lit(col, k),
       after: (ms, f) => Y.after(ms, f),

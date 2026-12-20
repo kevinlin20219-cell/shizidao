@@ -87,6 +87,7 @@
   };
   const banner = () => `<g transform="translate(512 26)" data-ban="1" style="cursor:pointer"><path d="M-150 10 L-170 34 L-150 58z M150 10 L170 34 L150 58z" fill="#e85d8a" ${OL}/><rect x="-150" y="0" width="300" height="66" rx="18" fill="url(#faawn)" ${OL}/><rect x="-140" y="8" width="280" height="50" rx="13" fill="#fff8fa"/><text y="46" text-anchor="middle" font-size="36" letter-spacing="8" fill="#c44a72" font-family="var(--fun)">${Y.write.signText(0)}</text>${Y.sparkle(-124, 33, 1, '#ffd166')}${Y.sparkle(124, 33, 1, '#8fd3ff')}</g>`;
   const signBoard = (x, y, w, txt, col) => `<g transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-20" width="${w}" height="40" rx="11" fill="${col || '#fffaf0'}" ${OL}/><rect x="${-w / 2 + 5}" y="-15" width="${w - 10}" height="30" rx="8" fill="#fff" opacity=".6"/><text y="9" text-anchor="middle" font-size="24" letter-spacing="2" fill="#8a4a3a" font-family="var(--fun)">${txt}</text></g>`;
+  const doneB = (f, x, y) => Y.has(f) ? `<g transform="translate(${x} ${y})" class="fdone"><circle r="16" fill="#5cc98a" stroke="${LINE}" stroke-width="2.2"/><path d="M-7 0 L-2 5.5 L8 -6" stroke="#fff" stroke-width="3.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>` : '';
   const charAt = (k, w, x, feet, o) => `<g transform="translate(${(x - w / 2).toFixed(1)} ${(feet - Y.CH_H(w)).toFixed(1)})">${Y.chara(k, w, o)}</g>`;
   const FW = k => Y.map.FOLK[k] && Y.map.FOLK[k].wear ? { wear: Y.map.FOLK[k].wear } : null;
 
@@ -99,7 +100,7 @@ ${F.shelfArt ? F.shelfArt() : ''}
 ${charAt('duck', 74, 0, -26, null)}
 <path d="M-124 -64 H124 V0 H-124z" fill="#ffd9a8" ${OL}/><path d="M-124 -44 H124 M-124 -22 H124" stroke="#e8b680" stroke-width="2"/><rect x="-130" y="-70" width="260" height="12" rx="5" fill="#f4b98a" ${OL}/>
 <path d="M-128 -236 H128 L120 -200 H-120z" fill="#fff" ${OL}/>${[...Array(8)].map((_, i) => `<path d="M${-128 + i * 32} -236 h16 l-2 36 h-14z" fill="url(#faawn)"/>`).join('')}${Y.scal(-120, 120, -200, 20, '#ff8fab')}
-${signBoard(0, -258, 168, Y.write.signText(3), '#fff6e8')}</g>`;
+${signBoard(0, -258, 168, Y.write.signText(3), '#fff6e8')}${doneB('c5lc', 82, -276)}</g>`;
   /* 旧书摊（熊伯伯·三把钥匙） */
   const books = () => {
     let h = `<g transform="translate(408 420)" data-st="keys" style="cursor:pointer"><ellipse cy="6" rx="118" ry="13" fill="url(#gsh)"/>${charAt('bear', 84, 18, -56, null)}
@@ -107,7 +108,7 @@ ${signBoard(0, -258, 168, Y.write.signText(3), '#fff6e8')}</g>`;
     [[-86, -76, ['#ff9fb8', '#ffd166', '#9be5b4']], [-40, -76, ['#c9a8ff', '#8fd3ff']], [44, -76, ['#ffb057', '#ff8fab', '#8fd3ff', '#fff3b0']]].forEach(([x, y, cs]) => cs.forEach((c, j) => h += `<rect x="${x - 18 + (j % 2) * 3}" y="${y - 9 - j * 9}" width="38" height="9" rx="2" fill="${c}" ${OL}/>`));
     h += `<g transform="translate(0 -82)"><path d="M0 0 Q-16 -6 -30 0 V-4 Q-16 -10 0 -4z M0 0 Q16 -6 30 0 V-4 Q16 -10 0 -4z" fill="#fffaf0" ${OL}/></g>`;
     h += `<g transform="translate(-136 -40)"><path d="M-28 40 L-8 -40 H8 L28 40" fill="none" stroke="#c98d5e" stroke-width="5"/><rect x="-30" y="-40" width="60" height="44" rx="6" fill="#4f8a72" ${OL}/><text y="-10" text-anchor="middle" font-size="19" fill="#fffdf2" font-family="var(--fun)">${Y.write.signText(2)}</text></g>`;
-    return h + charAt('mili', 72, -60, 56, { wear: { face: 'glasses', hand: 'book' } }) + '</g>';
+    return h + charAt('mili', 72, -60, 56, { wear: { face: 'glasses', hand: 'book' } }) + doneB('c5kz', -104, -80) + '</g>';
   };
   /* 冰糖葫芦车（松果·拼字） */
   const cart = () => {
@@ -115,7 +116,7 @@ ${signBoard(0, -258, 168, Y.write.signText(3), '#fff6e8')}</g>`;
     let h = `<g transform="translate(650 410)" data-st="hulu" style="cursor:pointer"><ellipse cy="8" rx="110" ry="13" fill="url(#gsh)"/>
 <rect x="-84" y="-160" width="8" height="110" fill="url(#gwood)" ${OL}/><rect x="76" y="-160" width="8" height="110" fill="url(#gwood)" ${OL}/>
 <path d="M-100 -186 Q0 -214 100 -186 L92 -158 H-92z" fill="#fff" ${OL}/>${[...Array(6)].map((_, i) => `<path d="M${-96 + i * 32} -188 q16 -6 16 -6 l-1 32 h-15z" fill="#ff6b6b"/>`).join('')}${Y.scal(-92, 92, -158, 23, '#ff6b6b')}
-${signBoard(0, -214, 150, signed ? '冰糖葫芦' : '冰糖？芦', '#fff6e8')}
+${signBoard(0, -214, 150, signed ? '冰糖葫芦' : '冰糖？芦', '#fff6e8')}${doneB('c5hu', 74, -232)}
 <path d="M-92 -60 H92 L84 -4 H-84z" fill="#f4cf9e" ${OL}/><path d="M-80 -40 H80 M-80 -22 H80" stroke="#e0aa74" stroke-width="2"/><rect x="-98" y="-66" width="196" height="10" rx="4" fill="#e0aa74" ${OL}/>
 ${[-58, 58].map(x => `<g transform="translate(${x} 0)"><circle r="20" fill="#fff" ${OL}/><circle r="13" fill="none" stroke="#c98d5e" stroke-width="3"/><circle r="4" fill="#c98d5e"/></g>`).join('')}
 <g transform="translate(-30 -66)"><rect x="-6" y="-60" width="12" height="64" rx="5" fill="#f6d27c" ${OL}/>${[[-22, -70, -20], [-8, -80, -8], [8, -82, 6], [22, -72, 18], [0, -92, 0]].map(([x, y, r]) => `<g transform="translate(0 -40) rotate(${r})"><path d="M0 0 V${y + 40}" stroke="#c98d5e" stroke-width="2"/>${[0, 1, 2, 3].map(j => `<circle cy="${y + 46 + j * 9}" r="5.4" fill="url(#ghulu)" stroke="${LINE}" stroke-width="1"/>`).join('')}</g>`).join('')}</g>
@@ -142,7 +143,7 @@ ${[-58, 58].map(x => `<g transform="translate(${x} 0)"><circle r="20" fill="#fff
   const park = () => {
     const done = Y.has('c5sn'), di = done ? { tall: 0, fat: 0, scarf: 0, hat: 0, eye: 0 } : null;
     let h = `<g transform="translate(872 420)" data-st="snow" style="cursor:pointer"><ellipse cy="10" rx="124" ry="14" fill="url(#gsh)"/>
-<g transform="translate(88 -164)"><rect x="-4" y="0" width="8" height="164" rx="3" fill="url(#gwood)" ${OL}/>${signBoard(0, 0, 120, '雪人乐园', '#eaf4ff')}</g>
+<g transform="translate(88 -164)"><rect x="-4" y="0" width="8" height="164" rx="3" fill="url(#gwood)" ${OL}/>${signBoard(0, 0, 120, '雪人乐园', '#eaf4ff')}</g>${doneB('c5sn', 146, -182)}
 ${snowman(F.BRO, -56, 0)}`;
     h += done ? snowman(di, 22, 6) : `<g transform="translate(22 6)"><ellipse cy="-14" rx="36" ry="18" fill="#fff" stroke="#9fb6d6" stroke-width="2"/><path d="M28 -14 L46 -62" stroke="#c98d5e" stroke-width="4" stroke-linecap="round"/><path d="M38 -60 h18 l-4 -16 h-10z" fill="#8fd3ff" ${OL}/></g>`;
     return h + charAt('shua', 70, 70, 60, FW('shua')) + '</g>';

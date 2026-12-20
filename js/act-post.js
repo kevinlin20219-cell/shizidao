@@ -281,6 +281,10 @@
     th.innerHTML = left ? `<rect x="518" y="366" width="262" height="100" rx="20" fill="#fff" fill-opacity=".18" stroke="#ff7fa3" stroke-width="5" stroke-dasharray="14 10"/><g transform="translate(649 326)"><g class="tharr"><rect x="-66" y="-24" width="132" height="40" rx="20" fill="#ff7fa3" stroke="#fff" stroke-width="4"/><text y="6" text-anchor="middle" fill="#fff" style="font:700 22px var(--body)">点明信片</text><path d="M-10 18 L0 32 L10 18z" fill="#ff7fa3"/></g></g>` : '';
   };
 
+  /* 日报还没改完时，蓝蓝头上一直有个“改稿子”的小气泡；关掉日报后孩子知道再点蓝蓝 */
+  const lanMark = () => { const m = svg && svg.querySelector('.lwant'); if (m) m.style.display = Y.paper.want() ? '' : 'none'; };
+  const openPaper = () => { Y.paper.open(); Y.onSheetClose = lanMark; };
+
   Y.scenes.post = {
     mood: 'home',
     async build(r) {
@@ -292,7 +296,7 @@
       Y.backBtn(r);
       svg.addEventListener('click', e => {
         if (busy || pnl) return;
-        if (e.target.closest('.lang') && Y.paper.want()) { Y.sfx('tap'); Y.paper.open(); return; }
+        if (e.target.closest('.lang') && Y.paper.want()) { Y.sfx('tap'); openPaper(); return; }
         const c = e.target.closest('[data-c]'); if (c) { Y.sfx('page'); openCard(+c.dataset.c); return; }
         const w = e.target.closest('[data-pc]'); if (w) { const pc = (Y.S.pcs || [])[+w.dataset.pc]; if (pc) { Y.sfx('page'); Y.hush(); Y.toast(`${Y.T(HEAD[pc.h])}${pc.d.map(k => Y.T(k)).join('')}`, 5200); Y.sayGap(200, HEAD[pc.h], ...pc.d); } return; }
         if (e.target.closest('.mach')) { if (CARDS.every(c => Y.has(c.id))) { Y.sfx('page'); openMaker(); } else { Y.sfx('soft'); tip.set('po_in'); } return; }
@@ -303,11 +307,12 @@
     async enter() {
       busy = false;
       const lw = 92, lH = Y.CH_H(lw);
-      svg.querySelector('.lang').innerHTML = `<g transform="translate(${400 - lw / 2} ${430 - lH})"><g class="la">${Y.chara('lan', lw, { wear: Y.map.FOLK.lan.wear })}</g></g>`;
+      svg.querySelector('.lang').innerHTML = `<g transform="translate(${400 - lw / 2} ${430 - lH})"><g class="la">${Y.chara('lan', lw, { wear: Y.map.FOLK.lan.wear })}</g></g><g class="lwant" transform="translate(${400 + lw * .42} ${430 - lH + 4})"><g class="lwb"><path d="M-30 -22 H30 Q38 -22 38 -14 V8 Q38 16 30 16 H6 L-2 26 L-4 16 H-30 Q-38 16 -38 8 V-14 Q-38 -22 -30 -22z" fill="#fff" stroke="${LINE}" stroke-width="2.4"/><text y="3" text-anchor="middle" font-size="17" fill="#c44a72" font-family="var(--fun)">改稿子</text></g></g>`;
+      lanMark();
       const w = 84, H = Y.CH_H(w);
       svg.querySelector('.meg').innerHTML = `<g transform="translate(${640 - w / 2} ${636 - H})">${Y.me(w)}</g>`;
       drawLive();
-      if (Y.paper.want()) { tip.set('np_hi'); Y.after(1200, () => { if (Y.cur === 'post' && Y.paper.want()) Y.paper.open(); }); return; }
+      if (Y.paper.want()) { tip.set('np_hi'); Y.after(1200, () => { if (Y.cur === 'post' && Y.paper.want()) openPaper(); }); return; }
       if (Y.has('u6')) { tip.set('po_back'); return; }
       if (CARDS.every(c => Y.has(c.id))) { tip.set('po_three'); return; }
       tip.set('po_in');
