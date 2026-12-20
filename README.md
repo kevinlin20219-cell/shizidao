@@ -27,5 +27,6 @@
 
 - 故事、角色和插画都是原创；古诗和文言文《司马光》用原文；课外书单只写了书名、作者和自己编的小问题。
 - 配音用 [edge-tts](https://github.com/rany2/edge-tts) 调用微软朗读服务的“晓晓”声音生成。
+- 标题字体是[站酷快乐体](https://github.com/googlefonts/zcool-kuaile)（ZCOOL KuaiLe），按 SIL 开源字体许可 1.1 使用，只保留了游戏里用到的字，许可证见 `fonts/OFL.txt`。
 - 游戏不收集任何个人信息。孩子起的名字、自己写的句子只存在本机，不上传，也不念出来。
 - 下册等新教材用上以后再做。

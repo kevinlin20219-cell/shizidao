@@ -1,3 +1,5 @@
+/* 圆圆的标题字体：站酷快乐体，只留了游戏里用到的字（tools/yuwen-font.py 生成），许可见 fonts/OFL.txt */
+@font-face{font-family:"ZCOOL KuaiLe";src:url(../fonts/zcool-kuaile.woff2) format("woff2");font-display:swap}
 :root{color-scheme:light;--ink:#5b4352;--soft:#94788a;--rose:#e2577f;--fun:"ZCOOL KuaiLe","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;--body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#ffe9e0;overscroll-behavior:none}

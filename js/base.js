@@ -2,9 +2,7 @@
 /* 拾字岛 · 底座：小工具、存档、台词、配音、音乐和音效 */
 window.Y = {};
 /* 版本号：显示在开始画面，用来确认手机上打开的是不是最新的 */
-Y.VER = '12-20b';
-/* 圆圆的标题字体：放在后面加载，打不开（国内、有的 App 里）也不会让网页一直白屏，用手机自带字体 */
-{ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap'; document.head.appendChild(l); }
+Y.VER = '12-20c';
 {
   const Y = window.Y;
   Y.$ = id => document.getElementById(id);
