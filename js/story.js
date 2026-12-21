@@ -257,8 +257,9 @@
     Y.map.setBusy(true);
     const t = Y.el('div', 'title');
     const has = !!Y.S.pick;
-    t.innerHTML = `<div class="tcard"><div class="tyy">${Y.yeye()}</div><h1>拾字岛</h1><p>三年级语文 · 秋天的小岛</p><div class="row"><button class="pill big" data-v="go">${has ? '继续玩' : '开始'}</button>${has ? '<button class="pill alt" data-v="new">从头玩</button>' : ''}</div><small>进度只存在这台设备上 · 版本 ${Y.VER}</small></div>`;
+    t.innerHTML = `<div class="tcard"><div class="tyy">${Y.yeye()}</div><h1>拾字岛</h1><p>三年级语文 · 秋天的小岛</p><div class="row"><button class="pill big" data-v="go">${has ? '继续玩' : '开始'}</button>${has ? '<button class="pill alt" data-v="new">从头玩</button>' : ''}</div><small>进度只存在这台设备上 · 版本 ${Y.VER}<span class="vsave"></span></small></div>`;
     document.getElementById('ui').appendChild(t);
+    Y.voiceSaved().then(v => { const sp = t.querySelector('.vsave'); if (v && sp && v[1]) sp.textContent = ` · 配音已存到这台设备 ${Math.floor(v[0] / v[1] * 100)}%`; });
     t.addEventListener('click', async e => {
       const b = e.target.closest('[data-v]'); if (!b) return;
       Y.unlock(); Y.sfx('tap');

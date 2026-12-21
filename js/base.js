@@ -2,7 +2,7 @@
 /* 拾字岛 · 底座：小工具、存档、台词、配音、音乐和音效 */
 window.Y = {};
 /* 版本号：显示在开始画面，用来确认手机上打开的是不是最新的 */
-Y.VER = '12-20e';
+Y.VER = '12-21b';
 {
   const Y = window.Y;
   Y.$ = id => document.getElementById(id);
@@ -58,7 +58,7 @@ Y.VER = '12-20e';
   };
   Y.unlock = () => {
     try {
-      if (!ac) make();
+      if (!ac) { make(); setTimeout(() => Y.voiceFill(), 8000); }
       else if (stale || (ac.state !== 'running' && ac.state !== 'suspended')) {
         /* 切出去再回来，iPhone 上旧的声音通道常常醒不过来（卡在 interrupted，或显示在跑却没声）：手指一碰就换一个新的 */
         stale = false; Y.hush(); const old = ac; make(); old.close().catch(() => { });
@@ -72,12 +72,96 @@ Y.VER = '12-20e';
   document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else if (ac) ac.resume().catch(() => { }); });
   addEventListener('pagehide', away);
   /* 录音打成了几十个包（snd/*.mp3，就是把几句 mp3 首尾接在一起），snd/index.json 记着每句在哪个包、从第几个字节开始、有多长 */
-  let idx = null; const packs = {};
-  const getIdx = () => idx || (idx = fetch('snd/index.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { idx = null; throw e; }));
-  const getPack = p => packs[p] || (packs[p] = fetch('snd/' + p + '.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { delete packs[p]; throw e; }));
-  const load = k => buf[k] || (buf[k] = getIdx().then(I => { const e = I[k]; if (!e) throw new Error('no ' + k); return getPack(e[0]).then(b => b.slice(e[1], e[1] + e[2])); })
-    .then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).catch(e => { delete buf[k]; throw e; }));
+  /* 网络慢、不稳时（电脑、国内访问 GitHub）：以前要先下完整个包（几百 KB）才念第一句，孩子一点下一步就没了。
+     现在先只下要念的那一句（按字节范围，平均三十几 KB），念起来以后再在后台把整包慢慢下好；下载失败会重试。
+     下过的每一句都按“内容指纹”（目录里每句的第 4 项）存进浏览器，下次打开直接读，不用联网；
+     重录过的句子指纹不同，不会混用旧录音。空闲时再一个包一个包补齐，玩过几次以后全部配音都在这台设备上 */
+  let idx = null, freshIdx = null, fgBusy = 0, bgAbort = null; const whole = {}, warming = {};
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const grab = (url, how, hdr, low) => new Promise((ok, no) => {
+    let n = 0;
+    const go = () => {
+      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
+      const opt = { signal: ctl.signal }; if (hdr) opt.headers = hdr; if (low) opt.priority = 'low';
+      fetch(url, opt).then(r => { if (!r.ok) throw new Error(r.status); return Promise.all([r.status, r[how]()]); })
+        .then(v => { clearTimeout(tm); ok(v); }, e => { clearTimeout(tm); if (++n < 3) setTimeout(go, 800 * n); else no(e); });
+    };
+    go();
+  });
+  /* 长期存储：浏览器的 Cache 存储（有的地方不让用，比如受限制的小窗口，那就照旧边玩边下） */
+  const IDX = 'snd/index.json', clipUrl = h => 'snd/c/' + h + '.mp3';
+  const store = (async () => { try { return window.caches ? await caches.open('shizi-voice-v1') : null; } catch (e) { return null; } })();
+  const saved = new Set(); let scanned = null;
+  const scan = () => scanned || (scanned = store.then(c => c ? c.keys().then(ks => { ks.forEach(r => { const m = r.url.match(/snd\/c\/(\w+)\.mp3$/); if (m) saved.add(m[1]); }); return c; }) : null).catch(() => null));
+  const keep = (h, b) => { if (!h || saved.has(h)) return; saved.add(h); const copy = b.slice(0); store.then(c => c && c.put(new Request(clipUrl(h)), new Response(copy, { headers: { 'Content-Type': 'audio/mpeg' } }))).catch(() => saved.delete(h)); };
+  const fromStore = h => scan().then(c => c && h && saved.has(h) ? c.match(clipUrl(h)).then(r => r ? r.arrayBuffer() : null) : null).catch(() => null);
+  /* 目录：先用存着的（马上能念），同时去网上拿最新的；拿到后存起来、换成新的 */
+  const fetchIdx = () => freshIdx || (freshIdx = grab(IDX, 'json').then(([, I]) => {
+    idx = Promise.resolve(I);
+    store.then(c => c && c.put(new Request(IDX), new Response(JSON.stringify(I), { headers: { 'Content-Type': 'application/json' } }))).catch(() => { });
+    return I;
+  }).catch(e => { freshIdx = null; throw e; }));
+  const getIdx = () => idx || (idx = store.then(c => c ? c.match(IDX) : null).then(r => r ? r.json() : null).catch(() => null)
+    .then(I => { const f = fetchIdx(); if (I) { f.catch(() => { }); return I; } return f; }).catch(e => { idx = null; throw e; }));
+  /* 整包下好了：把包里每一句按指纹存起来 */
+  const split = (p, b, F) => { for (const k in F) { const e = F[k]; if (e[0] === p && b.byteLength >= e[1] + e[2]) keep(e[3], b.slice(e[1], e[1] + e[2])); } };
+  const warm = p => {
+    if (whole[p] || warming[p]) return; warming[p] = 1;
+    grab('snd/' + p + '.mp3', 'arrayBuffer', null, true).then(([, b]) => { whole[p] = b; return (freshIdx || fetchIdx()).then(F => split(p, b, F)); }).catch(() => { warming[p] = 0; });
+  };
+  const net = ([p, at, len]) => {
+    if (whole[p]) return Promise.resolve(whole[p].slice(at, at + len));
+    if (bgAbort) bgAbort.abort();             // 后台补齐让路：现在要念的先下
+    fgBusy++;
+    return grab('snd/' + p + '.mp3', 'arrayBuffer', { Range: `bytes=${at}-${at + len - 1}` }).then(([st, b]) => {
+      if (st === 206 && b.byteLength === len) { setTimeout(() => warm(p), 1500); return b; }
+      /* 服务器不认字节范围，给了整包：留下来，这个包里别的句子直接切 */
+      if (b.byteLength >= at + len) { whole[p] = b; (freshIdx || fetchIdx()).then(F => split(p, b, F)).catch(() => { }); return b.slice(at, at + len); }
+      throw new Error('range ' + st);
+    }).finally(() => { fgBusy--; });
+  };
+  let netNote = 0;
+  const load = k => buf[k] || (buf[k] = getIdx().then(I => {
+    const e = I[k]; if (!e) throw new Error('no ' + k);
+    /* 先看这台设备上存没存；没存再上网，用最新的目录（重录后位置可能变了） */
+    return fromStore(e[3]).then(b => b || (freshIdx || fetchIdx()).catch(() => I).then(F => { const f = F[k] || e; return net(f).then(d => { keep(f[3], d); return d; }); }));
+  }).then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).catch(e => {
+    delete buf[k];
+    if (Date.now() - netNote > 60000 && Y.toast) { netNote = Date.now(); Y.toast('网络有点慢，这句配音没下载下来。字都在画面上，可以自己读读看。', 3600); }
+    throw e;
+  }));
   Y.preload = ks => { if (ac) ks.forEach(k => { if (Y.LN[k] != null && !Y.MUTE[k]) load(k).catch(() => { }); }); };
+  /* 空闲时补齐：不在念、没有别的在下载、页面在前面时，才一个包一个包地下；省流量模式不下 */
+  let filling = false;
+  const bgGet = p => new Promise((ok, no) => {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 90000); bgAbort = ctl;
+    fetch('snd/' + p + '.mp3', { signal: ctl.signal, priority: 'low' }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(b => { clearTimeout(tm); if (bgAbort === ctl) bgAbort = null; ok(b); }, e => { clearTimeout(tm); if (bgAbort === ctl) bgAbort = null; no(e); });
+  });
+  Y.voiceFill = async () => {
+    if (filling) return; filling = true;
+    try {
+      const c = await scan(); if (!c) return;
+      if (navigator.connection && navigator.connection.saveData) return;
+      const F = await (freshIdx || fetchIdx());
+      const live = new Set(Object.values(F).map(e => e[3]));
+      for (const h of [...saved]) if (!live.has(h)) { saved.delete(h); c.delete(clipUrl(h)).catch(() => { }); }   // 重录后旧的录音删掉
+      const packs = [...new Set(Object.values(F).filter(e => !saved.has(e[3])).map(e => e[0]))];
+      for (const p of packs) {
+        for (let t = 0; t < 4; t++) {
+          while (Y.talking || fgBusy > 0 || document.hidden) await sleep(1500);
+          if (whole[p]) { split(p, whole[p], F); break; }
+          try { split(p, await bgGet(p), F); break; } catch (e) { await sleep(3000 * (t + 1)); }
+        }
+        await sleep(1200);
+      }
+    } catch (e) { } finally { filling = false; }
+  };
+  addEventListener('online', () => { if (ac) Y.voiceFill(); });
+  /* 这台设备上存了多少配音（开始画面显示给大人看） */
+  Y.voiceSaved = () => scan().then(c => c ? getIdx().then(F => { const hs = new Set(Object.values(F).map(e => e[3])); let n = 0; hs.forEach(h => { if (saved.has(h)) n++; }); return [n, hs.size]; }) : null).catch(() => null);
+  /* 一打开就先把“哪句在哪”的小目录拿下来，第一句话少等一会儿 */
+  setTimeout(() => getIdx().catch(() => { }), 300);
   Y.talking = false;
   Y.hush = () => { seq++; if (src) { try { src.stop(); } catch (e) { } src = null; } const p = pend; pend = null; if (p) p(); Y.talking = false; Y.music.duck(false); document.documentElement.classList.remove('saying'); };
   /* 一句接一句地念；新的一句会打断还没念完的。返回念完的时刻 */
