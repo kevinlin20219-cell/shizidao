@@ -109,7 +109,7 @@ ${[0, 1, 2].map(i => `<rect x="-12" y="${-4 - i * 9}" width="24" height="8" rx="
     m += Y.fence(286, 540, 3) + Y.bed(430, 520, 4, ['#ff9fc0', '#ffd166', '#fff', '#c9a8ff']) + Y.bed(744, 520, 4, ['#ffcf4a', '#ff8f6b', '#ffcf4a', '#fff']);
     m += [[772, 498], [796, 510], [884, 322], [898, 344]].map(([x, y]) => `<g transform="translate(${x} ${y})"><path d="M0 0 V-24" stroke="#4f9f59" stroke-width="3"/><path d="M0 -8 q9 -6 11 1 q-6 4 -11 -1" fill="#6fc06a"/>${[...Array(10)].map((_, i) => `<ellipse cx="0" cy="-34" rx="2.8" ry="5" fill="#ffc93a" stroke="#e09a20" stroke-width=".6" transform="rotate(${i * 36} 0 -26)"/>`).join('')}<circle cy="-26" r="5.6" fill="#8a5a3a" stroke="${LINE}" stroke-width="1"/></g>`).join('');
     /* 码头和小船 */
-    m += `<g transform="translate(392 594) rotate(98)"><rect y="-13" width="74" height="26" rx="4" fill="url(#gwood)" ${OL}/>${[14, 30, 46, 62].map(x => `<path d="M${x} -13 V13" stroke="#c48e60" stroke-width="2"/>`).join('')}</g>`;
+    m += `<g transform="translate(396 580)"><path d="M-9 34 V50 M13 34 V50" stroke="${LINE}" stroke-width="8" stroke-linecap="round"/><path d="M-9 34 V50 M13 34 V50" stroke="#a8744c" stroke-width="5" stroke-linecap="round"/><path d="M-13 0 H13 L18 40 H-16z" fill="url(#gwood)" ${OL}/><path d="M-16 40 H18 V45 H-16z" fill="#b57f55" ${OL}/>${[10, 20, 30].map(y => `<path d="M${-13 - y * .08} ${y} H${13 + y * .12}" stroke="#c48e60" stroke-width="2"/>`).join('')}</g>`;
     m += Y.rock(108, 300, .8) + Y.rock(924, 394, .9) + Y.star5(700, 556, .7, '#ff9f8f') + Y.shell(610, 578) + Y.shell(150, 500);
     m += `<rect x="-500" y="-300" width="2024" height="1240" fill="url(#qvg)"/>`;
     return m;
@@ -118,7 +118,7 @@ ${[0, 1, 2].map(i => `<rect x="-12" y="${-4 - i * 9}" width="24" height="8" rx="
     Y.reseed(29); const rnd = Y.rnd; let m = '';
     for (let i = 0; i < 11; i++) { const x = (rnd() * 1260 - 120) | 0, y = (rnd() * 660 - 10) | 0; if (onLand(x, y) || onLand(x + 30, y)) continue; m += `<g transform="translate(${x} ${y})"><path class="wv" d="M0 0 q8 -6 16 0 t16 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" style="animation-delay:${(-rnd() * 5).toFixed(2)}s"/></g>`; }
     m += `<g transform="translate(0 13)"><path d="${ISL}" ${SC(1.012)} fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="20 14" stroke-linecap="round" class="foam" opacity=".9"/></g>`;
-    m += `<g transform="translate(452 640) scale(.46)"><g class="bob">${Y.boatArt('B', 'fish')}</g></g>`;
+    m += `<g transform="translate(456 617) scale(.36)"><g class="bob">${Y.boatArt('B', 'fish')}</g></g>`;
     [[300, 350, '#ff9fc0'], [600, 350, '#ffcf4a'], [760, 330, '#bda6ff']].forEach(([x, y, c], i) => m += `<g transform="translate(${x} ${y})"><g class="flit" style="animation-delay:${-i * 2}s"><g class="flap"><path d="M0 0 Q-11 -13 -15 -3 Q-13 6 0 0z M0 0 Q11 -13 15 -3 Q13 6 0 0z" fill="${c}" stroke="#fff" stroke-width="1.5"/></g></g></g>`);
     return m;
   };

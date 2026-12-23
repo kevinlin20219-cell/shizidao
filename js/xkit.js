@@ -71,13 +71,15 @@
         };
       }),
       pick: s => new Promise(res => {
-        const O = val(s.opts), free = O.every(o => o[1] === 2), ord = s.keep || free ? O.map((_, i) => i) : mix(O.length, S.i + O.length * 3);
+        let demo = null; const O = val(s.opts), free = O.every(o => o[1] === 2), ord = s.keep || free ? O.map((_, i) => i) : mix(O.length, S.i + O.length * 3);
         body.innerHTML = `<div class="xos${s.txt ? ' xtxt' : ''}">${ord.map(i => `<button class="xo" data-o="${i}">${T(O[i][0])}</button>`).join('')}</div>`;
         body.onclick = async e => {
           const b = e.target.closest('[data-o]'); if (!b || lock) return; const i = +b.dataset.o, [k, ok, rep, cls] = O[i];
+          if (demo) demo(); /* 上一句的演示还没完，又点了别的：马上收起来，接受新选的 */
           if (!ok) {
-            lock = true; const keep = S.on.slice(); Y.sfx('soft'); b.classList.add('no'); add(cls); q(rep, 'hint'); say(rep);
-            await wait(cls ? 1500 : 500); if (dead) return; if (cls) { S.on = keep; paint(pic, S.on); } lock = false; return;
+            const keep = S.on.slice(); Y.sfx('soft'); b.classList.add('no'); add(cls); q(rep, 'hint'); say(rep);
+            if (cls) { const me = demo = () => { if (demo !== me) return; demo = null; if (dead) return; S.on = keep; paint(pic, S.on); }; setTimeout(me, 1500); }
+            return;
           }
           body.onclick = null; if (s.v) S.v[s.v] = i; b.classList.add(ok === 2 ? 'pkd' : 'yes'); body.querySelectorAll('.xo').forEach(z => { if (z !== b) z.classList.add('dim'); });
           if (s.re) draw(); add(cls); Y.sfx('ding'); if (rep) q(rep, 'good');

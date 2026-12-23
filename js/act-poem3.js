@@ -155,15 +155,20 @@ ${BRO.map(([, x, y]) => J(3, x + 16, y - 48, `<g class="nn">${zhu}</g>`, 34, 14)
 
   /* ───────── 两座诗灯坡 ───────── */
   const mist = `<rect x="-500" y="-300" width="2024" height="1200" fill="url(#mvg)"/>`;
-  const steps = a => a.map(([x, y]) => `<g transform="translate(${x} ${y})"><ellipse cy="5" rx="30" ry="7" fill="url(#gsh)"/><rect x="-27" y="-8" width="54" height="13" rx="6" fill="url(#gstone)" ${OL}/><path d="M-19 -5 H8" stroke="#fff" stroke-width="2" opacity=".7"/></g>`).join('');
+  /* 沿着坡上小路的石阶：上面一块平的石板，前面露出厚度 */
+  const steps = a => a.map(([x, y], i) => `<g transform="translate(${x} ${y})"><ellipse cx="2" cy="15" rx="38" ry="7" fill="#6d8a4a" opacity=".35"/><path d="M-34 0 V9 Q-33 14 -27 14 H27 Q33 14 34 9 V0z" fill="#cdb7a6" ${OL}/><path d="M-24 -9 H26 Q36 -7 34 0 Q33 5 26 5 H-27 Q-35 4 -34 -1 Q-33 -8 -24 -9z" fill="#fbf0e2" ${OL}/><path d="M-22 -5 H${6 + (i % 3) * 5}" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M${-8 + (i % 2) * 14} 6 v7" stroke="#a8917f" stroke-width="1.6"/>${i % 2 ? '<path d="M-36 14 q3 -11 5 -1 q3 -9 5 1" fill="none" stroke="#5fa84f" stroke-width="2.4" stroke-linecap="round"/>' : ''}</g>`).join('');
   Y.poemScene('xspring', {
     order: ['jue', 'hui', 'qu'], lan: { jue: [236, 520], hui: [520, 408], qu: [800, 292] }, label: '春光坡：山坡上有三盏春天的诗灯', who: 'xiaoman', whoName: '小满', home: '春光坡', flag: 'xa_po1', seen: 'xs_spring', hello: 'q1_hi', all: 'q1_all', keys: ['q1_all', 'q1_left1', 'q1_left2', 'q1_pick'],
     menu: () => {
       Y.reseed(311); let m = `<rect x="-500" y="-300" width="2024" height="1200" fill="url(#v_sky)"/><circle cx="860" cy="110" r="150" fill="url(#hsun)"/><g transform="translate(180 100)">${Y.cloudS(.7)}</g><g transform="translate(560 60)">${Y.cloudS(.5)}</g><g transform="translate(-200 150)">${Y.cloudS(.6)}</g>`;
       m += `<path d="M-500 360 Q-200 230 80 300 Q300 200 520 280 Q800 190 1000 260 Q1250 210 1524 270 V900 H-500z" fill="#cdebd2"/><path d="M-500 440 Q0 340 400 400 Q800 330 1524 370 V900 H-500z" fill="#b4e0a8"/><path d="M-500 900 V660 Q120 640 460 490 Q760 370 1000 250 Q1200 190 1524 210 V900z" fill="url(#v_gr)" ${OL}/><path d="M-500 672 Q120 652 460 502 Q760 382 1010 260" stroke="#fbffe0" stroke-width="5" fill="none" opacity=".8"/>`;
-      m += steps([[110, 612], [200, 588], [310, 560], [400, 516], [470, 470], [590, 440], [680, 396], [740, 350], [880, 310]]);
+      const way = (dy) => `M-500 ${698 + dy} Q120 ${678 + dy} 460 ${528 + dy} Q760 ${408 + dy} 1000 ${288 + dy} Q1200 ${228 + dy} 1524 ${248 + dy}`;
+      m += `<path d="${way(0)}" stroke="#8fb764" stroke-width="50" fill="none"/><path d="${way(-1)}" stroke="#f1d9ae" stroke-width="42" fill="none"/><path d="${way(-14)}" stroke="#fbecc9" stroke-width="7" fill="none"/>`;
+      /* 每块石阶都落在小路上：按同一条曲线算位置 */
+      const q = (t, a, b, c) => (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c;
+      m += steps([.47, .56, .65, .74, .83, .92].map(t => [q(t, -500, 120, 460) | 0, q(t, 698, 678, 528) | 0]).concat([.03, .17, .31, .45, .59, .73].map(t => [q(t, 460, 760, 1000) | 0, q(t, 528, 408, 288) | 0])).filter(([x]) => x > -30).reverse());
       m += Y.tree(70, 560, 1, 'v_pch') + Y.tree(400, 430, .8, 'v_pch') + Y.tree(670, 340, .7, 'v_pch') + Y.tree(950, 370, .9, 'v_pch') + Y.tree(1010, 560, 1.1, 'gtree') + Y.bush(620, 610, 1, 'gtree', '#ff9fc0') + Y.bush(20, 640, 1, 'gtree', '#ffd166');
-      for (let i = 0; i < 40; i++) { const x = (Y.rnd() * 1100 - 40) | 0, y = (420 + Y.rnd() * 220) | 0; if (y < 660 - (x / 1000) * 390) continue; m += flower(x, y, ['#ff9fc0', '#fff', '#ffd166', '#c9a8ff'][i % 4], .6); }
+      for (let i = 0; i < 60; i++) { const x = (Y.rnd() * 1100 - 40) | 0, y = (420 + Y.rnd() * 220) | 0; if (y < (x < 460 ? 738 - (x + 60) * .27 : 598 - (x - 460) * .44)) continue; m += flower(x, y, ['#ff9fc0', '#fff', '#ffd166', '#c9a8ff'][i % 4], .6); }
       return m + mist;
     },
     back: () => Y.go('map2', 'from_spring'), done: () => Y.xia.pair('spring', 'xa_po1', 'xplant')

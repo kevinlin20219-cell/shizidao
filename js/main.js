@@ -99,7 +99,8 @@ ${PK.map(k => `<linearGradient id="ck_${k}" x1="0" y1="0" x2="1" y2="0"><stop of
     Y.adopt((fromHot && fromHot.S) || Y.readSave());
     try { await Y.loadLines(); } catch (e) { }
     try { await Promise.race([document.fonts && document.fonts.load('20px "ZCOOL KuaiLe"', '拾字岛'), new Promise(r => setTimeout(r, 1500))]); } catch (e) { }
-    await Y.go('map', 'title');
+    /* 上次在哪座岛，开始画面后面就是哪座岛 */
+    await Y.go(Y.S.pick && Y.S.isle === 2 ? 'map2' : 'map', 'title');
     const b = document.getElementById('boot'); b.classList.add('gone'); setTimeout(() => b.remove(), 600);
   };
   boot();

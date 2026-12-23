@@ -256,7 +256,7 @@
   /* ───────── 标题：上册、下册各有一座岛，随便先去哪座 ───────── */
   St.isleIco = n => `<svg viewBox="0 0 160 96" aria-hidden="true"><ellipse cx="80" cy="82" rx="74" ry="12" fill="#a5e4ea"/><path d="M12 78 Q18 56 80 54 Q142 56 148 78 Q80 94 12 78z" fill="#ffe9c2" stroke="${Y.LINE}" stroke-width="2"/><path d="M22 74 Q30 56 80 56 Q130 56 138 74 Q80 86 22 74z" fill="${n === 1 ? '#f6cf8c' : '#a6df84'}"/>${n === 1 ? Y.tree(46, 72, .7, 'gmaple') + Y.tree(116, 72, .62, 'gyel') + Y.tree(82, 66, .8, 'gmaple') : Y.tree(46, 72, .7, 'mck') + Y.tree(116, 72, .66, 'gtree') + Y.tree(82, 66, .8, 'mck')}</svg>`;
   St.title = () => {
-    Y.map.setBusy(true);
+    const here = Y.cur === 'map2' ? Y.map2 : Y.map; here.setBusy(true);
     const t = Y.el('div', 'title');
     const has = !!Y.S.pick;
     t.innerHTML = `<div class="tcard"><div class="tyy">${Y.yeye()}</div><h1>拾字岛</h1><p>三年级语文 · 想去哪座岛？</p><div class="isles"><button class="islb shang${has && Y.S.isle !== 2 ? ' last' : ''}" data-v="go" data-i="1">${St.isleIco(1)}<b>上册</b><span>秋冬岛</span></button><button class="islb xia${has && Y.S.isle === 2 ? ' last' : ''}" data-v="go" data-i="2">${St.isleIco(2)}<b>下册</b><span>春夏岛</span></button></div>${has ? '<button class="stay" data-v="new">从头玩</button>' : ''}<small>进度只存在这台设备上 · 版本 ${Y.VER}<span class="vsave"></span></small></div>`;
@@ -273,9 +273,9 @@
       if (b.dataset.v === 'no') { t.remove(); return St.title(); }
       if (b.dataset.v === 'yes') { Y.reset(); location.reload(); return; }
       const isle = +b.dataset.i || 1; Y.S.isle = isle; Y.save();
-      t.remove(); Y.map.setBusy(false);
+      t.remove(); here.setBusy(false);
       Y.music.set(!!Y.S.music);
-      if (!Y.S.pick) Y.go('pick'); else if (isle === 2) Y.go('map2'); else St.onMap('');
+      if (!Y.S.pick) Y.go('pick'); else if (Y.cur !== (isle === 2 ? 'map2' : 'map')) Y.go(isle === 2 ? 'map2' : 'map'); else if (isle === 2) Y.xia.onMap(''); else St.onMap('');
     });
   };
 }
