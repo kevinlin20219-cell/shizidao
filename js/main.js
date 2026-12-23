@@ -85,7 +85,7 @@ ${PK.map(k => `<linearGradient id="ck_${k}" x1="0" y1="0" x2="1" y2="0"><stop of
       input.addEventListener('input', () => { Y.S.name = input.value.trim().slice(0, 6); Y.save(); drawStage(); });
       input.addEventListener('change', () => { if (Y.S.name) Y.say('named'); });
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { input.blur(); if (Y.S.pick) goBtn.click(); } });
-      goBtn.addEventListener('click', () => { if (!Y.S.pick) return; Y.sfx('win'); Y.go('map', 'intro'); });
+      goBtn.addEventListener('click', () => { if (!Y.S.pick) return; Y.sfx('win'); if (Y.S.isle === 2) Y.go('map2'); else Y.go('map', 'intro'); });
       await bg.ready;
     },
     enter() { input.value = Y.S.name; drawStage(); Y.say('p_pick'); }

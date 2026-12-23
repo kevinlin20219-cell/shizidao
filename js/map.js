@@ -30,46 +30,8 @@
   const blocked = (x, y) => BLK.some(([cx, cy, rx, ry]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1);
   const ok = (x, y) => onLand(x, y) && !blocked(x, y);
   M.ok = ok;
-  /* 格子地图 + A* 找路，再把路拉直 */
-  const G = 10, GW = 103, GH = 65, grid = new Uint8Array(GW * GH);
-  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) grid[j * GW + i] = ok(i * G + 5, j * G + 5) ? 1 : 0;
-  const cell = (x, y) => [Math.max(0, Math.min(GW - 1, Math.floor(x / G))), Math.max(0, Math.min(GH - 1, Math.floor(y / G)))];
-  const los = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / 5); for (let i = 1; i < n; i++) { const t = i / n; if (!ok(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) return false; } return true; };
-  const nearestOk = (x, y) => {
-    const [ci, cj] = cell(x, y);
-    for (let r = 0; r < 30; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
-      if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
-      const i = ci + di, j = cj + dj; if (i >= 0 && j >= 0 && i < GW && j < GH && grid[j * GW + i]) return [i * G + 5, j * G + 5];
-    }
-    return null;
-  };
-  const findPath = (a, b) => {
-    if (los(a, b)) return [b];
-    const [si, sj] = cell(...a), [ti, tj] = cell(...b), N = GW * GH;
-    const gS = new Float32Array(N).fill(1e9), came = new Int32Array(N).fill(-1), closed = new Uint8Array(N), open = [];
-    const h = (i, j) => { const dx = Math.abs(i - ti), dy = Math.abs(j - tj); return Math.max(dx, dy) + .41 * Math.min(dx, dy); };
-    const s = sj * GW + si; gS[s] = 0; open.push([h(si, sj), s]);
-    let found = false, guard = 0;
-    while (open.length && guard++ < 9000) {
-      let bi = 0; for (let q = 1; q < open.length; q++) if (open[q][0] < open[bi][0]) bi = q;
-      const [, cur] = open.splice(bi, 1)[0]; if (closed[cur]) continue; closed[cur] = 1;
-      const ci = cur % GW, cj = (cur / GW) | 0;
-      if (ci === ti && cj === tj) { found = true; break; }
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-        if (!di && !dj) continue; const ni = ci + di, nj = cj + dj; if (ni < 0 || nj < 0 || ni >= GW || nj >= GH) continue;
-        const nx = nj * GW + ni; if (!grid[nx] || closed[nx]) continue;
-        if (di && dj && (!grid[cj * GW + ni] || !grid[nj * GW + ci])) continue;
-        const g2 = gS[cur] + (di && dj ? 1.41 : 1); if (g2 < gS[nx]) { gS[nx] = g2; came[nx] = cur; open.push([g2 + h(ni, nj), nx]); }
-      }
-    }
-    if (!found) return null;
-    let pts = [], c = tj * GW + ti; while (c !== -1 && c !== s) { pts.push([(c % GW) * G + 5, ((c / GW) | 0) * G + 5]); c = came[c]; }
-    pts.reverse(); pts[pts.length - 1] = b;
-    /* 拉直：能直接走到的点就跳过中间的 */
-    const out = []; let from = a, i = 0;
-    while (i < pts.length) { let j = pts.length - 1; while (j > i && !los(from, pts[j])) j--; out.push(pts[j]); from = pts[j]; i = j + 1; }
-    return out;
-  };
+  /* 找路的代码两座岛共用，在 walk.js 里 */
+  const { grid, cell, los, nearestOk, findPath, GW, GH } = Y.walkGrid(ok);
 
   /* ───────── 画地图（不会动的部分烘成一张图） ───────── */
   let svg, ground, live, signsG, folkG, fxG, leavesG, markG, hud, root;
@@ -431,6 +393,8 @@ ${Y.fence(-84, 4, 2)}${Y.fence(58, 4, 2)}${Y.bed(-46, 15, 3, ['#ff8fab', '#ffd16
     if (pile >= 0) { M.walkTo(PILES[pile][0] + 34, PILES[pile][1] + 6, { pile }); return; }
     const pl = Object.keys(PL).find(id => { const [x, y] = PL[id].door; return Math.hypot(q.x - x, q.y - y + 30) < 46; }) || (blocked(q.x, q.y) && Object.keys(PL).find(id => { const [x, y] = PL[id].door; return Math.hypot(q.x - x, q.y - y) < 150 && q.y < y; }));
     if (pl) { const [x, y] = PL[pl].door; M.walkTo(x, y, { place: pl }); return; }
+    /* 海上的春夏岛和它的招牌：点到也算去门口（点招牌却说“走不过去”事故） */
+    if (Math.hypot((q.x - 985) / 84, (q.y - 158) / 70) < 1 || (Math.abs(q.x - PL.bridge.sign[0]) < 66 && Math.abs(q.y - PL.bridge.sign[1]) < 28)) { const [x, y] = PL.bridge.door; M.walkTo(x, y, { place: 'bridge' }); return; }
     if (!onLand(q.x, q.y)) { M.meBubble(Y.T('sea')); Y.say('sea'); return; }
     if (!M.walkTo(q.x, q.y)) return;
   };

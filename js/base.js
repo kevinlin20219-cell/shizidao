@@ -2,7 +2,7 @@
 /* 拾字岛 · 底座：小工具、存档、台词、配音、音乐和音效 */
 window.Y = {};
 /* 版本号：显示在开始画面，用来确认手机上打开的是不是最新的 */
-Y.VER = '12-21b';
+Y.VER = '12-23a';
 {
   const Y = window.Y;
   Y.$ = id => document.getElementById(id);
@@ -21,7 +21,7 @@ Y.VER = '12-21b';
 
   /* ───────── 存档：只存在这台设备的浏览器里 ───────── */
   const KEY = 'shizi-island-v1';
-  const blank = () => ({ v: 1, pick: '', name: '', f: {}, words: [], jar: [], items: ['leaf'], wear: { head: 'leaf' }, music: 1, at: [430, 590], st: {}, ste: '', tales: [], pcs: [], goods: [], album: {}, read: {}, diary: {} });
+  const blank = () => ({ v: 1, pick: '', name: '', f: {}, words: [], jar: [], items: ['leaf'], wear: { head: 'leaf' }, music: 1, at: [430, 590], st: {}, ste: '', tales: [], pcs: [], goods: [], album: {}, read: {}, diary: {}, isle: 1, at2: [404, 560], jar2: [], xd: {} });
   Y.S = blank();
   Y.save = () => { try { localStorage.setItem(KEY, JSON.stringify(Y.S)); } catch (e) { } };
   Y.readSave = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };

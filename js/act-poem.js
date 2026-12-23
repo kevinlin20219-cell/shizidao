@@ -225,16 +225,20 @@ ${Object.keys(LS).map(id => ring(LS[id][0], LS[id][1], 'ls', `data-s="${id}"`)).
     }
   };
 
-  const POEMS = { shan: SHAN, dong: DONG, ye: YE };
-  const ORDER = ['shan', 'dong', 'ye'];
+  /* 一座诗灯坡：cfg 不给就是上册的古诗山；下册的春光坡、节日街用同一套，换诗、换背景 */
+  const PALL = { shan: SHAN, dong: DONG, ye: YE };
+  Y.poemScene = (scId, cfg) => {
+  const mapId = cfg ? 'map2' : 'map';
+  const POEMS = cfg ? {} : PALL;
+  const ORDER = cfg ? cfg.order : ['shan', 'dong', 'ye'];
   /* 第四章（第七单元）的三盏诗灯，诗在 act-poem2.js */
-  const ORDER2 = ['lu', 'tian', 'yin'];
+  const ORDER2 = cfg ? [] : ['lu', 'tian', 'yin'];
   const SETOF = id => ORDER2.includes(id) ? ORDER2 : ORDER;
-  const open2 = () => Y.has('end3');
+  const open2 = () => !cfg && Y.has('end3');
 
   /* ═════════ 诗灯坡（三盏诗灯） ═════════ */
-  const LAN = { shan: [250, 498], dong: [520, 372], ye: [800, 246], lu: [300, 626], tian: [650, 528], yin: [904, 438] };
-  const menuStatic = () => {
+  const LAN = cfg ? cfg.lan : { shan: [250, 498], dong: [520, 372], ye: [800, 246], lu: [300, 626], tian: [650, 528], yin: [904, 438] };
+  const menuStatic = cfg ? cfg.menu : () => {
     Y.reseed(61); let m = `<rect x="-500" y="-300" width="2024" height="1200" fill="url(#psky)"/><circle cx="880" cy="120" r="140" fill="url(#hsun)"/>`;
     m += `<g transform="translate(200 90)">${Y.cloudS(.6)}</g><g transform="translate(620 60)">${Y.cloudS(.45)}</g><g transform="translate(-140 160)">${Y.cloudS(.5)}</g>`;
     m += `<path d="M-500 330 Q-200 220 60 280 Q260 190 460 250 Q700 170 900 230 Q1150 180 1524 250 V900 H-500z" fill="#d6c6ee"/><path d="M-500 400 Q-200 320 120 360 Q360 290 600 340 Q820 290 1100 330 Q1300 310 1524 330 V900 H-500z" fill="#e8c9e6"/>`;
@@ -253,7 +257,7 @@ ${Object.keys(LS).map(id => ring(LS[id][0], LS[id][1], 'ls', `data-s="${id}"`)).
     return `<g class="lan" data-p="${id}" transform="translate(${x} ${y})" style="cursor:pointer"><ellipse cy="4" rx="40" ry="9" fill="url(#gsh)"/><circle class="lglow" cy="-120" r="90" fill="url(#gwarm)"/>
 <rect x="-6" y="-120" width="12" height="122" rx="4" fill="url(#gwood)" ${OL}/><path d="M0 -120 Q20 -140 44 -136" stroke="#a8744c" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M40 -136 V-124" stroke="#a8744c" stroke-width="2"/>
 <g transform="translate(40 -96)"><rect x="-12" y="-32" width="24" height="7" rx="3" fill="#d9534f" ${OL}/><ellipse class="lp" rx="26" ry="28" fill="#f1e4ea" ${OL}/><path d="M-12 -24 Q-20 0 -12 24 M12 -24 Q20 0 12 24 M0 -28 V28" stroke="#d8c2cc" stroke-width="1.6" fill="none" class="lpl"/><rect x="-12" y="25" width="24" height="7" rx="3" fill="#d9534f" ${OL}/><path d="M0 32 V48" stroke="#ff8fab" stroke-width="3"/><ellipse class="lsh" cx="-9" cy="-10" rx="6" ry="9" fill="#fff" opacity=".5"/></g>
-<g transform="translate(-4 -40)"><rect x="${P.t.length > 4 ? -78 : -46}" y="-18" width="${P.t.length > 4 ? 156 : 92}" height="36" rx="8" fill="#fffaf0" stroke="#c48e60" stroke-width="3"/><text class="tag" y="7" text-anchor="middle"${P.t.length > 4 ? ' style="font-size:17px"' : ''}>${P.t}</text></g>
+<g transform="translate(-4 -40) scale(${document.querySelector('.small') ? 1.4 : 1})"><rect x="${P.t.length > 4 ? -78 : -46}" y="-18" width="${P.t.length > 4 ? 156 : 92}" height="36" rx="8" fill="#fffaf0" stroke="#c48e60" stroke-width="3"/><text class="tag" y="7" text-anchor="middle"${P.t.length > 4 ? ' style="font-size:17px"' : ''}>${P.t}</text></g>
 <g class="ff">${[0, 1, 2, 3].map(i => `<circle class="tw" cx="${30 + Math.cos(i * 1.7) * 50}" cy="${-96 + Math.sin(i * 1.7) * 40}" r="3" fill="#fff7b0" style="animation-delay:${-i * .7}s"/>`).join('')}</g>
 <rect x="-56" y="-150" width="130" height="160" fill="transparent"/></g>`;
   };
@@ -262,6 +266,7 @@ ${Object.keys(LS).map(id => ring(LS[id][0], LS[id][1], 'ls', `data-s="${id}"`)).
   let root, menu, paint, pv, col, colTip, cur = null, ctl = null, chirpT = 0, squTip;
   const allDone = () => ORDER.every(id => Y.has('p_' + id));
   const leftKey = () => {
+    if (cfg) { const n = ORDER.filter(id => !Y.has('p_' + id)).length; return cfg.keys[n]; }
     const l = ORDER.filter(id => !Y.has('p_' + id));
     if (l.length || !open2()) return !l.length ? 'pm_done' : l.length === 1 ? 'pm_left_' + l[0] : l.length === 2 ? 'pm_left2' : 'pm_pick';
     const l2 = ORDER2.filter(id => !Y.has('p_' + id));
@@ -292,7 +297,7 @@ ${Object.keys(LS).map(id => ring(LS[id][0], LS[id][1], 'ls', `data-s="${id}"`)).
           if (!first) return;
           /* 一首读完：诗灯亮的庆祝卡，说清还剩几盏、下一步做什么 */
           const left = SETOF(P.id).filter(id => !Y.has('p_' + id)).length;
-          const v = await Y.reward({ icon: lampIco, title: `《${P.t}》的诗灯亮了！`, where: left ? `还有 ${left} 盏诗灯没亮。` : (SETOF(P.id) === ORDER2 ? '新的三盏诗灯也全亮啦！' : '三盏诗灯全亮啦！'), next: left ? '下一件事：回诗灯坡，点下一盏灯。' : '下一件事：回诗灯坡，松果有话对你说。', go: '回诗灯坡', ok: '再看看这幅画' });
+          const v = await Y.reward({ icon: lampIco, title: `《${P.t}》的诗灯亮了！`, where: left ? `还有 ${left} 盏诗灯没亮。` : (SETOF(P.id) === ORDER2 ? '新的三盏诗灯也全亮啦！' : '三盏诗灯全亮啦！'), next: left ? `下一件事：回${home}，点下一盏灯。` : `下一件事：回${home}，${cfg ? cfg.whoName : '松果'}有话对你说。`, go: '回' + home, ok: '再看看这幅画' });
           if (v === 'go' && cur === P) backMenu();
         });
       }
@@ -311,10 +316,12 @@ ${Object.keys(LS).map(id => ring(LS[id][0], LS[id][1], 'ls', `data-s="${id}"`)).
     }
     if (my === readId) bs.forEach(b => b.classList.remove('rd'));
   };
+  const home = cfg ? cfg.home : '诗灯坡';
+  let bb = null; const bbt = () => { if (bb) bb.querySelector('span').textContent = cur ? '回' + home : '回小岛'; };
   const lampIco = `<svg viewBox="-40 -46 80 92"><circle r="36" fill="#ffe9a8" opacity=".55"/><path d="M-6 -40 H6 V-30 H-6z" fill="#8a5a3a"/><rect x="-22" y="-30" width="44" height="8" rx="4" fill="#d9604f"/><path d="M-22 -22 Q-30 0 -22 22 H22 Q30 0 22 -22z" fill="#ff8f6b" stroke="#c94f3c" stroke-width="2.5"/><path d="M-8 -22 Q-12 0 -8 22 M8 -22 Q12 0 8 22" stroke="#ffd2a8" stroke-width="2" fill="none"/><ellipse cx="0" cy="0" rx="9" ry="12" fill="#fff6c8"/><rect x="-22" y="22" width="44" height="8" rx="4" fill="#d9604f"/><path d="M0 30 V42" stroke="#e8b04a" stroke-width="3"/></svg>`;
   const setLines = () => col.querySelectorAll('.ln').forEach((b, i) => { b.classList.toggle('on', i === ctl.step); b.classList.toggle('ok', i < ctl.step); });
   const openPoem = async id => {
-    const P = POEMS[id]; cur = P;
+    const P = POEMS[id]; cur = P; bbt();
     Y.hush(); Y.clearTimers(); clearInterval(chirpT);
     menu.toggleAttribute('hidden', true); paint.toggleAttribute('hidden', false); col.hidden = false; squTip.el.hidden = true;
     const st = Y.bake(P.statics(), 62, 66, 560, 508, PDEFS);
@@ -323,7 +330,7 @@ ${Object.keys(LS).map(id => ring(LS[id][0], LS[id][1], 'ls', `data-s="${id}"`)).
     P.reset(pv);
     ctl = makeCtl(P);
     col.classList.toggle('long', P.t.length > 4);
-    col.innerHTML = `<h3>${P.t}</h3><small>${P.a}</small>${P.lines.map((l, i) => `<button class="ln" data-l="${i}">${l}${i % 2 ? '。' : '，'}</button>`).join('')}<div class="pdone" hidden><b>诗灯亮了！</b></div><div class="pbtn"><button data-a="all">念全诗</button><button data-a="back">回诗灯坡</button></div>`;
+    col.innerHTML = `<h3>${P.t}</h3><small>${P.a}</small>${P.lines.map((l, i) => `<button class="ln" data-l="${i}">${l}${P.pun ? P.pun[i] : i % 2 ? '。' : '，'}</button>`).join('')}<div class="pdone" hidden><b>诗灯亮了！</b></div><div class="pbtn"><button data-a="all">念全诗</button><button data-a="back">回${home}</button></div>`;
     colTip = Y.yeyeTip(col, 'ptip');
     setLines();
     await st.ready;
@@ -333,7 +340,8 @@ ${Object.keys(LS).map(id => ring(LS[id][0], LS[id][1], 'ls', `data-s="${id}"`)).
   const backMenu = async () => {
     Y.hush(); Y.clearTimers(); clearInterval(chirpT);
     paint.toggleAttribute('hidden', true); col.hidden = true; menu.toggleAttribute('hidden', false); squTip.el.hidden = false; cur = null;
-    drawMenu();
+    drawMenu(); bbt();
+    if (cfg) { if (allDone() && !Y.has(cfg.flag)) { Y.set(cfg.flag); squTip.set(cfg.all, true); await Y.say(cfg.all); if (Y.cur === scId) cfg.done(); return; } squTip.set(leftKey()); return; }
     if (allDone() && !Y.has('u2')) {
       squTip.set('pm_all', true);
       await Y.say('pm_all');
@@ -353,13 +361,13 @@ ${Object.keys(LS).map(id => ring(LS[id][0], LS[id][1], 'ls', `data-s="${id}"`)).
     squTip.set(leftKey());
   };
 
-  Y.scenes.poem = {
+  Y.scenes[scId] = {
     mood: 'poem',
     async build(r) {
       root = r;
-      Object.assign(POEMS, Y.POEMS2 || {});
-      document.getElementById('gdefs').insertAdjacentHTML('beforeend', PDEFS);
-      menu = Y.newSvg(r, (Y.has('end3') ? '诗灯坡：山坡上有六盏诗灯' : '诗灯坡：山坡上有三盏诗灯'));
+      Object.assign(POEMS, (cfg ? Y.POEMS3 : Y.POEMS2) || {});
+      if (!Y.poemDefs) { Y.poemDefs = true; document.getElementById('gdefs').insertAdjacentHTML('beforeend', PDEFS); }
+      menu = Y.newSvg(r, cfg ? cfg.label : (Y.has('end3') ? '诗灯坡：山坡上有六盏诗灯' : '诗灯坡：山坡上有三盏诗灯'));
       const ms = Y.bake(menuStatic(), -500, -300, 2024, 1200, PDEFS);
       menu.innerHTML = `${ms.tag}${ORDER.concat(ORDER2).filter(id => POEMS[id]).map(lantern).join('')}<g class="pme"></g>`;
       paint = Y.newSvg(r, '古诗画卷'); paint.toggleAttribute('hidden', true);
@@ -367,8 +375,8 @@ ${Object.keys(LS).map(id => ring(LS[id][0], LS[id][1], 'ls', `data-s="${id}"`)).
       paint.innerHTML = `${fr.tag}<g clip-path="url(#pcl)"><g class="pv"></g></g>`;
       pv = paint.querySelector('.pv');
       const bx = Y.box(r); col = Y.el('div', 'pcol'); col.hidden = true; bx.appendChild(col);
-      squTip = Y.yeyeTip(r, 'squt', 'squ', { fold: true });
-      Y.backBtn(r, () => { if (cur) backMenu(); else Y.go('map', 'from_poem'); });
+      squTip = Y.yeyeTip(r, 'squt', cfg ? cfg.who : 'squ', { fold: true });
+      bb = Y.backBtn(r, () => { if (cur) backMenu(); else if (cfg) cfg.back(); else Y.go(mapId, 'from_poem'); });
       menu.addEventListener('click', e => { const g = e.target.closest('.lan'); if (g) { Y.sfx('tap'); openPoem(g.dataset.p); } });
       paint.addEventListener('click', e => { if (ctl && cur && ctl.step < 4) cur.tap(e, ctl); });
       col.addEventListener('click', e => {
@@ -387,11 +395,14 @@ ${Object.keys(LS).map(id => ring(LS[id][0], LS[id][1], 'ls', `data-s="${id}"`)).
       await Promise.all([ms.ready, fr.ready]);
     },
     enter() {
-      menu.querySelector('.pme').innerHTML = Y.me(92).replace('<svg ', '<svg x="398" y="392" class="ch squm"');
-      paint.toggleAttribute('hidden', true); col.hidden = true; menu.toggleAttribute('hidden', false); squTip.el.hidden = false; cur = null;
+      menu.querySelector('.pme').innerHTML = Y.me(92).replace('<svg ', '<svg x="' + (cfg ? 316 : 398) + '" y="' + (cfg ? 424 : 392) + '" class="ch squm"');
+      paint.toggleAttribute('hidden', true); col.hidden = true; menu.toggleAttribute('hidden', false); squTip.el.hidden = false; cur = null; bbt();
       drawMenu();
+      if (cfg) { if (!Y.has(cfg.seen)) { Y.set(cfg.seen); squTip.set(cfg.hello); } else squTip.set(leftKey()); return; }
       if (!Y.has('pm_seen')) { Y.set('pm_seen'); squTip.set('pm_in'); } else squTip.set(leftKey());
     },
     leave() { clearInterval(chirpT); }
   };
+  };
+  Y.poemScene('poem');
 }

@@ -26,7 +26,14 @@
     /* 第三章：观察草地的小画家、海边邮局的邮差 */
     shua: { sp: 'cat', l: '#fffaf3', b: '#f3e3d0', d: '#d6b896', inn: '#ffc0cc', c1: '#ffffff', c2: '#ffd6e2', c3: '#ff9fb8', nm: '刷刷' },
     lan: { sp: 'dog', l: '#fdfcff', b: '#e8eef8', d: '#b9c6dc', inn: '#ffc6b0', c1: '#d6ecff', c2: '#6fb2ee', c3: '#4a90d6', nm: '蓝蓝' },
-    nong: { sp: 'dog', l: '#fff1dc', b: '#e9b98a', d: '#c98f5c', inn: '#ffc6a6', c1: '#d8ecff', c2: '#8fb8e8', c3: '#5f8fcf', nm: '农夫伯伯' }
+    nong: { sp: 'dog', l: '#fff1dc', b: '#e9b98a', d: '#c98f5c', inn: '#ffc6a6', c1: '#d8ecff', c2: '#8fb8e8', c3: '#5f8fcf', nm: '农夫伯伯' },
+    /* 春夏岛（下册）的居民 */
+    xiaoman: { sp: 'bun', l: '#fbfff4', b: '#e3f3cf', d: '#aed08e', inn: '#ffc3d2', c1: '#fff3f7', c2: '#ffb9cf', c3: '#ee8fb0', nm: '小满' },
+    baishu: { sp: 'owl', l: '#fffaf0', b: '#eadcc4', d: '#bfa27c', inn: '#ffe7a8', c1: '#eaf6e2', c2: '#a9cf95', c3: '#7fae6c', nm: '柏树爷爷' },
+    denden: { sp: 'cat', l: '#fff6e6', b: '#f4cf9c', d: '#cf9a5c', inn: '#ffc0c6', c1: '#fff1c8', c2: '#ff9a8c', c3: '#dd6a66', nm: '灯灯' },
+    paopao: { sp: 'duck', l: '#ffffff', b: '#e6f5fb', d: '#a9d0e4', inn: '#ffd0a0', c1: '#fff', c2: '#dff6ee', c3: '#7cc7b0', nm: '泡泡博士' },
+    yuntuan: { sp: 'sheep', l: '#ffffff', b: '#f1ecff', d: '#c4b8ec', inn: '#ffc9dc', c1: '#eaf4ff', c2: '#b9d4fb', c3: '#8fb2ea', nm: '云团' },
+    gulu: { sp: 'bear', l: '#eaf6ff', b: '#a9cbe6', d: '#6f9cc2', inn: '#ffd9c4', c1: '#fff3b8', c2: '#ffcf5a', c3: '#e8a838', nm: '咕噜船长' }
   };
   Y.PICKS = ['bun', 'sheep', 'cat', 'dog'];
 
@@ -107,6 +114,15 @@
     beret: { slot: 'head', nm: '画家帽', art: () => `<g transform="rotate(-10 60 20)"><ellipse cx="60" cy="20" rx="35" ry="12.5" fill="#ff8fab"${S2}/><ellipse cx="52" cy="15" rx="16" ry="4" fill="#ffc2d2"/><path d="M60 8 q1 -7 7 -6" stroke="${LINE}" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>` },
     loupe: { slot: 'hand', nm: '放大镜', art: (r) => { const [x, y] = r ? [97, 78] : [95, 118]; return `<g transform="translate(${x} ${y}) rotate(-30)"><rect x="-2.8" y="9" width="5.6" height="16" rx="2.8" fill="#c98d5e"${S1}/><circle r="11" fill="#d8f2ff" fill-opacity=".75"/><circle r="11" fill="none" stroke="#ff9fb8" stroke-width="4.4"/><circle r="13.2" fill="none" stroke="${LINE}" stroke-width="1.2"/><circle r="8.8" fill="none" stroke="${LINE}" stroke-width="1" opacity=".5"/><path d="M-5 -3 q2 -4 6 -5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>`; } },
     stamp: { slot: 'neck', nm: '邮票胸针', art: () => `<path d="M41 101 Q60 112 79 101" stroke="#6fb2ee" stroke-width="2.6" fill="none"/><g transform="translate(60 114) rotate(-6)"><rect x="-9" y="-10" width="18" height="20" rx="1.5" fill="#fff" stroke="#e8a3b6" stroke-width="1.8" stroke-dasharray="2.2 1.4"/><rect x="-5.5" y="-6.5" width="11" height="12" rx="1" fill="#d6ecff"/><circle cx="2" cy="-3" r="2.2" fill="#ffd166"/><path d="M-5.5 5.5 l4 -6 l3 4 l2 -2 l2 4z" fill="#7cc58a"/></g>` },
+    /* 下册（春夏岛）的八样奖励 */
+    peach: { slot: 'head', nm: '桃花发夹', art: () => `<g transform="translate(87 26)">${[0, 72, 144, 216, 288].map(a => `<ellipse cy="-7" rx="5" ry="6.4" fill="#ffc4d8"${S1} transform="rotate(${a})"/>`).join('')}<circle r="3.6" fill="#ffe27e"${S1}/></g>` },
+    acorn: { slot: 'neck', nm: '松果胸针', art: () => `<g transform="translate(60 109)"><path d="M-8 -2 Q-8 11 0 13 Q8 11 8 -2z" fill="#d99a5c"${S1}/><path d="M-10 -2 Q-8 -10 0 -10 Q8 -10 10 -2z" fill="#8f6248"${S1}/><path d="M0 -10 v-4" stroke="#8f6248" stroke-width="2.4"/></g>` },
+    knot: { slot: 'neck', nm: '红绳结', art: () => `<path d="M41 101 Q60 112 79 101" stroke="#e0484e" stroke-width="3" fill="none"/><g transform="translate(60 113)"><rect x="-7" y="-7" width="14" height="14" rx="2.4" fill="#f0605e"${S1} transform="rotate(45)"/><path d="M-5 0 H5 M0 -5 V5" stroke="#ffd98a" stroke-width="1.6"/><path d="M-2 9 V20 M2 9 V20" stroke="#e0484e" stroke-width="2"/></g>` },
+    goggle: { slot: 'face', nm: '实验眼镜', art: () => `<g fill="#bfeee6" fill-opacity=".4" stroke="#4fae98" stroke-width="3"><rect x="31" y="55" width="25" height="20" rx="8"/><rect x="64" y="55" width="25" height="20" rx="8"/></g><path d="M56 63 h8" stroke="#4fae98" stroke-width="3"/><path d="M36 60 l5 -2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>` },
+    cloudp: { slot: 'head', nm: '云朵帽', art: () => `<g${S2}><circle cx="40" cy="24" r="13" fill="#fff"/><circle cx="80" cy="24" r="13" fill="#fff"/><circle cx="60" cy="15" r="17" fill="#fff"/></g><path d="M32 26 Q60 38 88 26 Q84 14 60 12 Q36 14 32 26z" fill="#fff"/><path d="M50 9 q5 -5 11 -3" stroke="#d8e4fa" stroke-width="3" fill="none" stroke-linecap="round"/>` },
+    kite: { slot: 'hand', nm: '小风筝', art: () => `<path d="M92 126 Q104 104 100 78" stroke="#a8744c" stroke-width="1.6" fill="none"/><g transform="translate(101 62) rotate(12)"><path d="M0 -18 L13 0 L0 20 L-13 0z" fill="#ff9a8c"${S1}/><path d="M0 -18 V20 M-13 0 H13" stroke="#fff" stroke-width="1.8"/><path d="M0 20 q5 6 0 11 q-5 5 0 9" stroke="#ffd166" stroke-width="2.6" fill="none"/></g>` },
+    snork: { slot: 'head', nm: '船长帽', art: () => `<path d="M28 30 Q24 8 60 6 Q96 8 92 30 Q60 22 28 30z" fill="#fff"${S2}/><path d="M28 30 Q60 21 92 30 L91 38 Q60 29 29 38z" fill="#4a90d6"${S2}/><path d="M60 13 v9 M56 16 h8 M55 20 q5 5 10 0" stroke="#e8a838" stroke-width="2.2" fill="none" stroke-linecap="round"/>` },
+    drum: { slot: 'hand', nm: '拨浪鼓', art: () => `<path d="M92 130 L98 108" stroke="#c98d5e" stroke-width="4.5" stroke-linecap="round"/><circle cx="101" cy="98" r="12" fill="#f0605e"${S2}/><circle cx="101" cy="98" r="8" fill="#fff6e4"${S1}/><circle cx="87" cy="102" r="3" fill="#ffd166"${S1}/><circle cx="115" cy="96" r="3" fill="#ffd166"${S1}/>` },
     lantern: { slot: 'hand', nm: '小灯笼', art: () => `<path d="M88 126 Q96 112 100 116" stroke="#a8744c" stroke-width="2.2" fill="none"/><circle cx="101" cy="132" r="15" fill="url(#gwarm)"/><ellipse cx="101" cy="132" rx="9" ry="10" fill="#ff9f7a"${S1}/><path d="M101 122 V142 M95 124 Q93 132 95 140 M107 124 Q109 132 107 140" stroke="#e0704f" stroke-width="1.1" fill="none"/><rect x="96.5" y="120" width="9" height="3" rx="1.2" fill="#ffd166"${S1}/><ellipse cx="98" cy="128" rx="2.2" ry="3.6" fill="#fff" opacity=".6"/>` }
   };
 

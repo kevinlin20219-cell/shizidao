@@ -54,7 +54,7 @@
   };
 
   /* 衣橱里每件东西去哪儿找（还没找到时显示） */
-  const HINT = { pen: '大树学堂·写字课', beanie: '冬日集市·暖心小铺', hulu: '冬日集市·冰糖葫芦车', flake: '冬日集市·雪人乐园', keyn: '冬日集市·旧书摊', press: '海边邮局·小岛日报', leaf: '一开始就有', star: '大树学堂', shell: '码头·嘎嘎婶', maple: '古诗山·松果', bow: '落叶堆里', bowtie: '落叶堆里', wreath: '落叶堆里', detect: '故事屋·熊伯伯', wand: '童话森林', loupe: '观察草地·刷刷', stamp: '海边邮局·蓝蓝', lantern: '古诗山·松果', note: '小剧场·叮叮', idea: '岛长的回信', mic: '小剧场·叮叮' };
+  const HINT = { pen: '大树学堂·写字课', beanie: '冬日集市·暖心小铺', hulu: '冬日集市·冰糖葫芦车', flake: '冬日集市·雪人乐园', keyn: '冬日集市·旧书摊', press: '海边邮局·小岛日报', leaf: '一开始就有', star: '大树学堂', shell: '码头·嘎嘎婶', maple: '古诗山·松果', bow: '落叶堆里', bowtie: '落叶堆里', wreath: '落叶堆里', detect: '故事屋·熊伯伯', wand: '童话森林', loupe: '观察草地·刷刷', stamp: '海边邮局·蓝蓝', lantern: '古诗山·松果', note: '小剧场·叮叮', idea: '岛长的回信', mic: '小剧场·叮叮', peach: '春夏岛·春光坡', acorn: '春夏岛·寓言林', knot: '春夏岛·节日街', goggle: '春夏岛·实验小棚', cloudp: '春夏岛·奇想云台', kite: '春夏岛·童年巷', snork: '春夏岛·海底观测站', drum: '春夏岛·故事戏台' };
   St.hint = id => HINT[id] || '下一章';
   St.wearable = id => id in HINT;
   const PILE_ITEM = ['bow', 'bowtie', 'wreath'];
@@ -126,6 +126,7 @@
   const OPEN = { home: 1, school: 1, poem: 1, pier: 1, story: 1, forest: 1, meadow: 1, post: 1 };
   St.place = id => {
     const p = Y.map.PL[id];
+    if (id === 'bridge') { Y.map.meBubble(`<b>春夏岛</b>那边是下册的内容，现在就能坐船去。<button class="pill sm" data-go="bridge">坐船去下册</button>`, 60000); Y.say('p_bridge'); return; }
     if (OPEN[id] || (id === 'theater' && Y.has('end3'))) {
       const btn = { home: '进屋', school: '进学堂', poem: '上山', pier: '去码头', story: '进故事屋', forest: '进森林', meadow: '去草地', post: '进邮局', theater: '进剧场' }[id];
       Y.map.meBubble(`<b>${p.n}</b><button class="pill sm" data-go="${id}">${btn}</button>`, 60000);
@@ -134,7 +135,7 @@
     }
     Y.map.meBubble(Y.T('p_' + id), 5200); Y.say('p_' + id);
   };
-  St.enter = id => { Y.go({ fair: 'fair', home: 'home', school: Y.has('c5hi') && !Y.has('c5w') ? 'write' : 'school', poem: 'poem', pier: 'boat', story: 'story', forest: 'forest', meadow: 'meadow', post: 'post', theater: 'theater' }[id]); };
+  St.enter = id => { if (id === 'bridge') return Y.xia.sail(2); Y.go({ fair: 'fair', home: 'home', school: Y.has('c5hi') && !Y.has('c5w') ? 'write' : 'school', poem: 'poem', pier: 'boat', story: 'story', forest: 'forest', meadow: 'meadow', post: 'post', theater: 'theater' }[id]); };
 
   /* 音乐盒（叮叮交给你的） */
   const MBOX = `<svg viewBox="-50 -46 100 92"><ellipse cy="36" rx="40" ry="7" fill="url(#gsh)"/><rect x="-36" y="-8" width="72" height="42" rx="8" fill="#ffc2d8" stroke="${Y.LINE}" stroke-width="2"/><path d="M-36 -8 L-30 -30 H30 L36 -8z" fill="#ffe0ec" stroke="${Y.LINE}" stroke-width="2"/><rect x="-10" y="6" width="20" height="14" rx="3" fill="#ffd06a" stroke="${Y.LINE}" stroke-width="1.5"/><path d="M18 -40 V-22 L30 -26 V-44z" fill="#a58cf4"/><circle cx="14" cy="-22" r="5" fill="#a58cf4"/><circle cx="26" cy="-26" r="5" fill="#a58cf4"/></svg>`;
@@ -252,12 +253,13 @@
     }
   };
 
-  /* ───────── 标题 ───────── */
+  /* ───────── 标题：上册、下册各有一座岛，随便先去哪座 ───────── */
+  St.isleIco = n => `<svg viewBox="0 0 160 96" aria-hidden="true"><ellipse cx="80" cy="82" rx="74" ry="12" fill="#a5e4ea"/><path d="M12 78 Q18 56 80 54 Q142 56 148 78 Q80 94 12 78z" fill="#ffe9c2" stroke="${Y.LINE}" stroke-width="2"/><path d="M22 74 Q30 56 80 56 Q130 56 138 74 Q80 86 22 74z" fill="${n === 1 ? '#f6cf8c' : '#a6df84'}"/>${n === 1 ? Y.tree(46, 72, .7, 'gmaple') + Y.tree(116, 72, .62, 'gyel') + Y.tree(82, 66, .8, 'gmaple') : Y.tree(46, 72, .7, 'mck') + Y.tree(116, 72, .66, 'gtree') + Y.tree(82, 66, .8, 'mck')}</svg>`;
   St.title = () => {
     Y.map.setBusy(true);
     const t = Y.el('div', 'title');
     const has = !!Y.S.pick;
-    t.innerHTML = `<div class="tcard"><div class="tyy">${Y.yeye()}</div><h1>拾字岛</h1><p>三年级语文 · 秋天的小岛</p><div class="row"><button class="pill big" data-v="go">${has ? '继续玩' : '开始'}</button>${has ? '<button class="pill alt" data-v="new">从头玩</button>' : ''}</div><small>进度只存在这台设备上 · 版本 ${Y.VER}<span class="vsave"></span></small></div>`;
+    t.innerHTML = `<div class="tcard"><div class="tyy">${Y.yeye()}</div><h1>拾字岛</h1><p>三年级语文 · 想去哪座岛？</p><div class="isles"><button class="islb shang${has && Y.S.isle !== 2 ? ' last' : ''}" data-v="go" data-i="1">${St.isleIco(1)}<b>上册</b><span>秋冬岛</span></button><button class="islb xia${has && Y.S.isle === 2 ? ' last' : ''}" data-v="go" data-i="2">${St.isleIco(2)}<b>下册</b><span>春夏岛</span></button></div>${has ? '<button class="stay" data-v="new">从头玩</button>' : ''}<small>进度只存在这台设备上 · 版本 ${Y.VER}<span class="vsave"></span></small></div>`;
     document.getElementById('ui').appendChild(t);
     Y.voiceSaved().then(v => { const sp = t.querySelector('.vsave'); if (v && sp && v[1]) sp.textContent = ` · 配音已存到这台设备 ${Math.floor(v[0] / v[1] * 100)}%`; });
     t.addEventListener('click', async e => {
@@ -265,14 +267,15 @@
       Y.unlock(); Y.sfx('tap');
       if (b.dataset.v === 'new') {
         const box = t.querySelector('.tcard');
-        box.innerHTML = `<h2>真的要从头玩吗？</h2><p>字本、词语罐和衣橱里的东西都会清空。</p><div class="row"><button class="pill" data-v="yes">从头玩</button><button class="pill alt" data-v="no">不了</button></div>`;
+        box.innerHTML = `<h2>真的要从头玩吗？</h2><p>上册、下册的进度都会清空，字本、词语罐和衣橱里的东西也会清空。</p><div class="row"><button class="pill" data-v="yes">从头玩</button><button class="pill alt" data-v="no">不了</button></div>`;
         return;
       }
       if (b.dataset.v === 'no') { t.remove(); return St.title(); }
       if (b.dataset.v === 'yes') { Y.reset(); location.reload(); return; }
+      const isle = +b.dataset.i || 1; Y.S.isle = isle; Y.save();
       t.remove(); Y.map.setBusy(false);
       Y.music.set(!!Y.S.music);
-      if (!Y.S.pick) Y.go('pick'); else St.onMap('');
+      if (!Y.S.pick) Y.go('pick'); else if (isle === 2) Y.go('map2'); else St.onMap('');
     });
   };
 }

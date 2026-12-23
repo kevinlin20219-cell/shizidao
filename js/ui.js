@@ -80,7 +80,7 @@
   dlg.innerHTML = '<div class="pt"></div><div class="dbody"><b class="who"></b><p class="tx"></p><div class="acts"></div></div><button class="rp" aria-label="再听一遍">' + Y.SPK + '</button><i class="nx">▼</i>';
   uiEl.appendChild(dlg);
   let dlgDone = null, dlgKey = '';
-  const portrait = who => who === 'yeye' ? Y.yeye() : who === 'me' ? Y.me(110) : Y.chara(who, 110, who === 'bear' && Y.cur === 'story' ? { wear: { face: 'glasses' } } : Y.map.FOLK[who] && Y.map.FOLK[who].wear ? { wear: Y.map.FOLK[who].wear } : null);
+  const portrait = who => who === 'yeye' ? Y.yeye() : who === 'me' ? Y.me(110) : Y.chara(who, 110, who === 'bear' && Y.cur === 'story' ? { wear: { face: 'glasses' } } : ((Y.map.FOLK[who] || Y.map2.FOLK[who] || {}).wear ? { wear: (Y.map.FOLK[who] || Y.map2.FOLK[who]).wear } : null));
   const nameOfWho = who => who === 'yeye' ? '页页' : who === 'me' ? Y.nameOf() : Y.P[who].nm;
   let hideT = 0;
   function closeDlg(v) { const d = dlgDone; dlgDone = null; clearTimeout(hideT); hideT = setTimeout(() => { if (!dlgDone) dlg.hidden = true; }, 60); if (d) d(v); }
@@ -96,7 +96,7 @@
     const acts = dlg.querySelector('.acts');
     acts.innerHTML = (choices || []).map((c, i) => `<button class="pill${i ? ' alt' : ''}" data-v="${c[1]}">${c[0]}</button>`).join('');
     dlg.classList.toggle('ask', !!(choices && choices.length));
-    dlg.classList.toggle('up', Y.cur === 'map' && !!Y.map && Y.map.me.y > 330);
+    dlg.classList.toggle('up', (Y.cur === 'map' && Y.map.me.y > 330) || (Y.cur === 'map2' && Y.map2.me.y > 330));
     clearTimeout(hideT); if (dlg.hidden) { dlg.hidden = false; dlg.classList.remove('pop'); void dlg.offsetWidth; dlg.classList.add('pop'); } else { const t = dlg.querySelector('.tx'); t.classList.remove('tfade'); void t.offsetWidth; t.classList.add('tfade'); }
     dlgDone = res;
     Y.say(key);
